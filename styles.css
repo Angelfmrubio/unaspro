@@ -668,3 +668,13 @@ body.panel .wsp-mini{min-height:46px;font-size:14px;padding:0 14px}
 body.panel .cinta button{padding:0 16px}
 body.panel .recordatorio .boton.chico.wsp-mini{min-height:44px;font-size:14px;padding:0 12px;border-radius:12px}
 body.panel .wsp-mini,body.panel .recordatorio .wsp-mini{background-image:none;background-color:#E7F6EC;color:#1F7A44;border:2px solid #CFEBD8;box-shadow:none}
+
+/* ===== firma AngelStudi07 ===== */
+.firma-barra{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:14px;letter-spacing:.4px;color:var(--suave);
+  padding:8px 12px 2px;
+}
+.rayo-mini{color:var(--fucsia);font-size:14px;line-height:1}
+.firma{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;font-size:14px;color:#B7A9A7;letter-spacing:.3px}
+.firma-panel{display:flex;align-items:center;justify-content:center;gap:6px;margin:22px 0 30px;font-size:14px;color:#B7A9A7;letter-spacing:.3px}

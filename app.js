@@ -51,6 +51,7 @@ const ICONOS = {
   pie: '<path d="M10 20c-2.2 0-3.6-1.8-3.6-4 0-2 .7-3.2.7-5.6C7.1 7 8.4 4 10.4 4c1.6 0 2.5 1.5 2.5 3.8 0 2-.4 3.3-.4 5.2 0 1.5.8 2.1.8 3.6 0 2-1.3 3.4-3.3 3.4z"/><circle cx="16.4" cy="7.2" r="1.3"/><circle cx="18.4" cy="10.4" r="1.1"/>',
   corazon: '<path d="M12 20.2S4.6 15.6 4.6 10.6A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.4 3c0 5-7.4 9.6-7.4 9.6z"/>',
   movil: '<rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 18.5h3"/>',
+  rayo: '<path d="M13 2.5 5.5 13.5h5l-1.5 8 7.5-11h-5z"/>',
 };
 function icono(nombre, tam) {
   const t = tam || 20;
@@ -288,6 +289,7 @@ function vistaInicio() {
       </div>
       ${s.whatsapp ? `<a class="boton claro" href="${wa(s.whatsapp, 'Hola, quiero información sobre las uñas.')}" target="_blank" rel="noopener">${icono('whatsapp')} Escribir por WhatsApp</a>` : ''}
       <a class="pie-demo" href="${DEMO ? '/' : '/?demo=1'}">${DEMO ? 'Salir de la demostración' : 'Ver una demostración'}</a>
+      <div class="firma">${icono('rayo', 15)} una app de AngelStudi07</div>
     </footer>`;
   engancharGaleria();
   engancharBotonesServicio();

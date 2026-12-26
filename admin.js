@@ -11,6 +11,7 @@ function esc(t) {
 }
 
 const ICONOS = {
+  rayo: '<path d="M13 2.5 5.5 13.5h5l-1.5 8 7.5-11h-5z"/>',
   inicio: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
   precio: '<path d="M3 12.5 12 3.5h8.5V12L11.5 21z"/><circle cx="16.5" cy="7.5" r="1.3"/>',
   trabajos: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',
@@ -171,8 +172,8 @@ function pintarPanel() {
   const s = S.estado.settings;
   const pendientes = clasificar().paraEscribir.length;
   app.innerHTML = `
-    <header class="cabecera"><div class="contenedor cabecera-fila">
-      <div class="marca"><img class="logo-marca chico" src="/assets/logo-mark.png" alt="${esc(s.salon)}"><span class="nombre">${esc(s.salon)}<small>Panel de la manicurista</small></span></div>
+    <header class="cabecera"><div class="firma-barra"><span class="rayo-mini"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5.5 13.5h5l-1.5 8 7.5-11h-5z"/></svg></span> Unas Pro · AngelStudi07</div><div class="contenedor cabecera-fila">
+      <div class="marca"><img class="logo-marca chico" src="/assets/logo-mark.png" alt="${esc(s.salon)}"><span class="nombre">${esc(s.salon)}<small>Panel del salón</small></span></div>
       <div style="display:flex;gap:10px;align-items:center">
         <a class="enlace-suave" href="/" target="_blank" rel="noopener">Mi página</a>
         <button class="enlace-suave" id="salir" style="background:none;border:0;font-size:14px">Salir</button>
@@ -189,6 +190,7 @@ function pintarPanel() {
         <button data-tab="ajustes" class="${S.tab === 'ajustes' ? 'activo' : ''}">Mis datos</button>
       </div>
       <div id="contenido"></div>
+      <div class="firma-panel"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5.5 13.5h5l-1.5 8 7.5-11h-5z"/></svg> una app de AngelStudi07</div>
     </div>`;
   document.getElementById('salir').addEventListener('click', () => {
     localStorage.removeItem('unaspro-clave');
