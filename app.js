@@ -208,8 +208,8 @@ function vistaInicio() {
     <section class="portada${foto ? ' con-foto' : ''}">
       ${foto ? `<img class="portada-foto" src="${esc(foto.url)}" alt="">` : '<div class="portada-textura"></div>'}
       <div class="portada-texto">
+        <img class="portada-logo" src="${foto ? '/assets/logo-blanco.png' : '/assets/logo-lockup.png'}" alt="${esc(s.nombre)}">
         <span class="etiqueta">Citas abiertas</span>
-        <h1>${esc(s.nombre)}</h1>
         <div class="portada-marcas">
           <span>${icono('calendario', 17)} Cita en un minuto</span>
           <span>${icono('whatsapp', 17)} Te confirmo por WhatsApp</span>
