@@ -93,10 +93,10 @@ async function api(accion, datos) {
 function pantallaEntrada(mensaje) {
   app.innerHTML = `
     <div class="entrada">
-      <form class="caja" id="form-entrada">
-        <div class="marca" style="margin-bottom:18px"><span class="punto">U</span><span class="nombre">Panel del salón<small>Solo para la manicurista</small></span></div>
-        <h1>Entre con su clave</h1>
-        <p>Es la clave de su panel. Nadie más ve la agenda ni sus clientas.</p>
+      <form class="caja entrada-oscura" id="form-entrada">
+        <img class="logo-entrada" src="/assets/logo-blanco.png" alt="Eli Nails Beauty">
+        <h1>Panel del salón</h1>
+        <p>Solo para la manicurista. Entre con su clave.</p>
         <div id="aviso-entrada">${mensaje ? `<div class="aviso error">${esc(mensaje)}</div>` : ''}</div>
         <div class="campo">
           <label for="clave">Su clave</label>
@@ -129,7 +129,7 @@ function pintarPanel() {
   const pendientes = clasificar().paraEscribir.length;
   app.innerHTML = `
     <header class="cabecera"><div class="contenedor cabecera-fila">
-      <div class="marca"><span class="punto">${esc((s.salon || "U").trim().charAt(0).toUpperCase())}</span><span class="nombre">${esc(s.salon)}<small>Panel de la manicurista</small></span></div>
+      <div class="marca"><img class="logo-marca chico" src="/assets/logo-mark.png" alt="${esc(s.salon)}"><span class="nombre">${esc(s.salon)}<small>Panel de la manicurista</small></span></div>
       <div style="display:flex;gap:10px;align-items:center">
         <a class="enlace-suave" href="/" target="_blank" rel="noopener">Mi página</a>
         <button class="enlace-suave" id="salir" style="background:none;border:0;font-size:15px">Salir</button>

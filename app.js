@@ -62,8 +62,8 @@ async function cargar() {
     Object.assign(estado, d, { listo: true });
     document.getElementById('marca-nombre').innerHTML =
       esc(d.salon.nombre) + '<small>Citas y precios</small>';
-    const ini = document.getElementById('marca-inicial');
-    if (ini) ini.textContent = (d.salon.nombre || 'U').trim().charAt(0).toUpperCase();
+    const logo = document.querySelector('.logo-marca');
+    if (logo) logo.alt = d.salon.nombre;
     document.title = d.salon.nombre + ' — Citas';
   } catch (e) {
     vista.innerHTML = '<div class="aviso error">No pude cargar la página. Revisa tu internet y vuelve a intentar.</div>';
@@ -128,11 +128,15 @@ function vistaInicio() {
     <div class="seccion"><h2>Trabajos</h2><a href="#/trabajos">Ver galería</a></div>
     ${galeria}
 
-    <div class="pie">
-      ${s.direccion ? `<div><strong>Dónde:</strong> ${esc(s.direccion)}</div>` : ''}
-      <div><strong>Horario:</strong> ${esc(horarioTexto())}</div>
-      ${s.whatsapp ? `<div style="margin-top:14px"><a class="boton secundario" href="${wa(s.whatsapp, 'Hola, quiero información sobre las uñas.')}" target="_blank" rel="noopener">${icono('whatsapp')} Escribir por WhatsApp</a></div>` : ''}
-    </div>`;
+    <footer class="pie-oscuro">
+      <img class="logo-pie" src="/assets/logo-blanco.png" alt="${esc(s.nombre)}">
+      <div class="pie-datos">
+        ${s.direccion ? `<div><strong>Dónde:</strong> ${esc(s.direccion)}</div>` : ''}
+        <div><strong>Horario:</strong> ${esc(horarioTexto())}</div>
+        ${s.instagram ? `<div><strong>Instagram:</strong> ${esc(s.instagram)}</div>` : ''}
+      </div>
+      ${s.whatsapp ? `<a class="boton claro" href="${wa(s.whatsapp, 'Hola, quiero información sobre las uñas.')}" target="_blank" rel="noopener">${icono('whatsapp')} Escribir por WhatsApp</a>` : ''}
+    </footer>`;
   engancharGaleria();
   engancharBotonesServicio();
 }

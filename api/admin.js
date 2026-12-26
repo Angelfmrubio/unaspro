@@ -20,20 +20,28 @@ async function subirImagen(dataUrl) {
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > 4_500_000) throw new Error('La foto es muy pesada. Usa una más liviana.');
   const nombre = 'trabajos/' + id('foto') + '.jpg';
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  if (!token) {
     const fs = await import('node:fs/promises');
     await fs.mkdir('/tmp/unaspro-img', { recursive: true });
     const archivo = nombre.replace('trabajos/', '');
     await fs.writeFile('/tmp/unaspro-img/' + archivo, buf);
     return '/img/' + archivo;
   }
-  const { put } = await import('@vercel/blob');
-  const subido = await put(nombre, buf, {
-    access: 'public',
-    addRandomSuffix: true,
-    contentType: 'image/jpeg',
+  const r = await fetch('https://blob.vercel-storage.com/' + nombre, {
+    method: 'PUT',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'x-content-type': 'image/jpeg',
+      'x-add-random-suffix': '1',
+      'x-cache-control-max-age': '31536000',
+      'x-api-version': '7',
+    },
+    body: buf,
   });
-  return subido.url;
+  if (!r.ok) throw new Error('No pude subir la foto (' + r.status + ')');
+  const datos = await r.json();
+  return datos.url;
 }
 
 export default async function handler(req, res) {

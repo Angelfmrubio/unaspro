@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 
 const RUTA_ESTADO = 'datos/estado.bin';
-const USAR_BLOB = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+const TOKEN_BLOB = process.env.BLOB_READ_WRITE_TOKEN;
 const RUTA_LOCAL = '/tmp/unaspro-estado.json';
+const API_BLOB = 'https://blob.vercel-storage.com';
 
 export function estadoInicial() {
   return {
@@ -53,10 +54,12 @@ function cifrar(texto) {
 }
 
 function descifrar(buf) {
-  const cabecera = buf.subarray(0, 5).toString('utf8');
-  if (cabecera === 'PLANO') return buf.subarray(6).toString('utf8');
-  if (cabecera === 'CIF:' && claveCifrado()) {
+  const cinco = buf.subarray(0, 5).toString('utf8');
+  if (cinco === 'PLANO') return buf.subarray(6).toString('utf8');
+  const cuatro = buf.subarray(0, 4).toString('utf8');
+  if (cuatro === 'CIF:') {
     const k = claveCifrado();
+    if (!k) throw new Error('Falta la clave de cifrado');
     const iv = buf.subarray(4, 16);
     const tag = buf.subarray(16, 32);
     const datos = buf.subarray(32);
@@ -64,11 +67,11 @@ function descifrar(buf) {
     d.setAuthTag(tag);
     return Buffer.concat([d.update(datos), d.final()]).toString('utf8');
   }
-  throw new Error('No pude leer los datos guardados');
+  throw new Error('Formato de datos desconocido');
 }
 
 async function leerBytes() {
-  if (!USAR_BLOB) {
+  if (!TOKEN_BLOB) {
     try {
       const fs = await import('node:fs/promises');
       return await fs.readFile(RUTA_LOCAL);
@@ -76,28 +79,45 @@ async function leerBytes() {
       return null;
     }
   }
-  const { list } = await import('@vercel/blob');
-  const { blobs } = await list({ prefix: RUTA_ESTADO, limit: 1 });
-  if (!blobs.length) return null;
-  const r = await fetch(blobs[0].url + '?v=' + Date.now(), { cache: 'no-store' });
-  if (!r.ok) return null;
+  // 1) lectura autenticada: no pasa por el CDN público
+  const directa = await fetch(API_BLOB + '/' + RUTA_ESTADO, {
+    headers: { Authorization: 'Bearer ' + TOKEN_BLOB, 'x-api-version': '7' },
+    cache: 'no-store',
+  });
+  if (directa.ok) return Buffer.from(await directa.arrayBuffer());
+  // 2) respaldo: URL pública del blob
+  const lista = await fetch(API_BLOB + '?prefix=' + encodeURIComponent(RUTA_ESTADO) + '&limit=1', {
+    headers: { Authorization: 'Bearer ' + TOKEN_BLOB },
+    cache: 'no-store',
+  });
+  if (!lista.ok) throw new Error('No pude leer los datos guardados (' + lista.status + ')');
+  const datos = await lista.json();
+  const blob = (datos.blobs || [])[0];
+  if (!blob) return null;
+  const r = await fetch(blob.url + '?nocache=' + Date.now() + Math.random(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('No pude descargar los datos guardados (' + r.status + ')');
   return Buffer.from(await r.arrayBuffer());
 }
 
 async function escribirBytes(buf) {
-  if (!USAR_BLOB) {
+  if (!TOKEN_BLOB) {
     const fs = await import('node:fs/promises');
     await fs.writeFile(RUTA_LOCAL, buf);
     return;
   }
-  const { put } = await import('@vercel/blob');
-  await put(RUTA_ESTADO, buf, {
-    access: 'public',
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: 'application/octet-stream',
-    cacheControlMaxAge: 0,
+  const r = await fetch(API_BLOB + '/' + RUTA_ESTADO, {
+    method: 'PUT',
+    headers: {
+      Authorization: 'Bearer ' + TOKEN_BLOB,
+      'x-content-type': 'application/octet-stream',
+      'x-add-random-suffix': '0',
+      'x-allow-overwrite': '1',
+      'x-cache-control-max-age': '0',
+      'x-api-version': '7',
+    },
+    body: buf,
   });
+  if (!r.ok) throw new Error('No pude guardar los datos (' + r.status + '): ' + (await r.text()).slice(0, 200));
 }
 
 export async function leerEstado() {
@@ -108,7 +128,8 @@ export async function leerEstado() {
     return { ...estadoInicial(), ...estado, settings: { ...estadoInicial().settings, ...(estado.settings || {}) } };
   } catch (e) {
     console.error('Estado ilegible:', e.message);
-    return estadoInicial();
+    if (String(e.message).includes('Formato de datos desconocido')) return estadoInicial();
+    throw new Error('No pude leer los datos guardados: ' + e.message);
   }
 }
 

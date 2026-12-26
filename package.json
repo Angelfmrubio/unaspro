@@ -4,10 +4,5 @@
   "private": true,
   "type": "module",
   "description": "App de citas y clientas para salon de unas",
-  "dependencies": {
-    "@vercel/blob": "^0.27.0"
-  },
-  "devDependencies": {
-    "puppeteer-core": "^23.0.0"
-  }
+  "dependencies": {}
 }
