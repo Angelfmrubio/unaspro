@@ -103,7 +103,7 @@ function pantallaEntrada(mensaje) {
           <input id="clave" type="password" inputmode="text" autocomplete="current-password" placeholder="••••" autofocus>
         </div>
         <button class="boton" type="submit">Entrar</button>
-        <p class="ayuda" style="text-align:center;margin-top:14px;font-size:14px;color:var(--suave)">Clave inicial: 1234. Cámbiela en Ajustes.</p>
+        <p class="ayuda" style="text-align:center;margin-top:14px;font-size:14px">Clave inicial: 1234. Cámbiela en Ajustes.</p>
       </form>
     </div>`;
   document.getElementById('form-entrada').addEventListener('submit', async (e) => {
