@@ -175,7 +175,7 @@ function pintarPanel() {
       <div class="marca"><img class="logo-marca chico" src="/assets/logo-mark.png" alt="${esc(s.salon)}"><span class="nombre">${esc(s.salon)}<small>Panel de la manicurista</small></span></div>
       <div style="display:flex;gap:10px;align-items:center">
         <a class="enlace-suave" href="/" target="_blank" rel="noopener">Mi página</a>
-        <button class="enlace-suave" id="salir" style="background:none;border:0;font-size:15px">Salir</button>
+        <button class="enlace-suave" id="salir" style="background:none;border:0;font-size:14px">Salir</button>
       </div>
     </div></header>
     <div class="contenedor">
@@ -242,7 +242,7 @@ function filaCliente(f, tipo) {
     : 'Todavía no le ha atendido';
   return `<div class="tarjeta" style="padding:16px">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
-      <div style="min-width:0"><b style="font-size:18px">${esc(f.nombre)}</b>
+      <div style="min-width:0"><b style="font-size:17px">${esc(f.nombre)}</b>
         <div style="color:var(--suave);font-size:14px">${esc(detalle)}</div>
         ${f.telefono ? `<div style="color:var(--suave);font-size:14px">${esc(f.telefono)}</div>` : ''}
       </div>
@@ -287,18 +287,18 @@ function vistaSeguimiento() {
       <div class="tarjeta">
         ${citasManana.map((c) => `<div class="recordatorio">
           <div class="datos"><b>${esc(c.hora)} · ${esc(c.nombre)}</b><small>${esc(c.servicio)}</small></div>
-          ${c.telefono ? `<a class="boton chico wsp-mini" href="${wa(c.telefono, mensajeCita(c))}" target="_blank" rel="noopener">${icono('whatsapp', 17)} Recordarle</a>` : '<span style="font-size:13px;color:var(--suave)">Sin teléfono</span>'}
+          ${c.telefono ? `<a class="boton chico wsp-mini" href="${wa(c.telefono, mensajeCita(c))}" target="_blank" rel="noopener">${icono('whatsapp', 17)} Recordarle</a>` : '<span style="font-size:14px;color:var(--suave)">Sin teléfono</span>'}
         </div>`).join('')}
       </div>` : ''}
 
     <div class="tarjeta" style="background:linear-gradient(150deg,#FCEFF1,#F8E7E4);border:0">
       <h2 style="font-size:20px;margin-bottom:6px">${c.paraEscribir.length ? 'Hoy hay ' + c.paraEscribir.length + (c.paraEscribir.length === 1 ? ' clienta' : ' clientas') + ' para escribirle' : 'Hoy no hay nadie atrasada'}</h2>
-      <p style="color:#6B5652;font-size:15px;margin:0">${c.paraEscribir.length ? 'Un mensajito hoy es una clienta que vuelve. El mensaje ya está escrito: solo dele enviar.' : 'Su agenda de hoy: ' + citasHoy.length + (citasHoy.length === 1 ? ' cita' : ' citas') + '. Revise abajo las que tocan esta semana.'}</p>
+      <p style="color:#6B5652;font-size:14px;margin:0">${c.paraEscribir.length ? 'Un mensajito hoy es una clienta que vuelve. El mensaje ya está escrito: solo dele enviar.' : 'Su agenda de hoy: ' + citasHoy.length + (citasHoy.length === 1 ? ' cita' : ' citas') + '. Revise abajo las que tocan esta semana.'}</p>
     </div>
 
     ${c.paraEscribir.length ? `<div class="seccion"><h2>Para escribirle hoy</h2></div>${c.paraEscribir.map((f) => filaCliente(f, 'tarde')).join('')}` : ''}
     ${c.proximas.length ? `<div class="seccion"><h2>Tocan esta semana</h2></div>${c.proximas.map((f) => filaCliente(f, 'proxima')).join('')}` : ''}
-    ${c.perdidas.length ? `<div class="seccion"><h2>No han vuelto</h2></div><p style="color:var(--suave);font-size:15px;margin-top:-6px">Se pasaron del retoque por más de un mes. Vale un mensaje con cariño.</p>${c.perdidas.map((f) => filaCliente(f, 'perdida')).join('')}` : ''}
+    ${c.perdidas.length ? `<div class="seccion"><h2>No han vuelto</h2></div><p style="color:var(--suave);font-size:14px;margin-top:-6px">Se pasaron del retoque por más de un mes. Vale un mensaje con cariño.</p>${c.perdidas.map((f) => filaCliente(f, 'perdida')).join('')}` : ''}
     ${c.nuevas.length ? `<div class="seccion"><h2>Clientas sin primera visita</h2></div>${c.nuevas.map((f) => filaCliente(f, 'nueva')).join('')}` : ''}
     ${!c.paraEscribir.length && !c.proximas.length && !c.perdidas.length && !c.nuevas.length ? '<div class="tarjeta lista-vacia">Cuando atienda a su primera clienta, aquí le aparece a quién escribirle.</div>' : ''}`;
 
@@ -338,8 +338,8 @@ function vistaAgenda() {
     <div class="tarjeta">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <button class="boton chico secundario" id="dia-antes">${icono('izquierda', 18)}</button>
-        <div style="text-align:center"><b style="font-family:Georgia,serif;font-size:19px">${esc(fechaLarga(S.dia))}</b>
-          <div style="font-size:13px;color:var(--suave)">${citas.length} ${citas.length === 1 ? 'cita' : 'citas'}</div></div>
+        <div style="text-align:center"><b style="font-family:Georgia,serif;font-size:20px">${esc(fechaLarga(S.dia))}</b>
+          <div style="font-size:14px;color:var(--suave)">${citas.length} ${citas.length === 1 ? 'cita' : 'citas'}</div></div>
         <button class="boton chico secundario" id="dia-despues">${icono('derecha', 18)}</button>
       </div>
       ${citas.length ? citas.map((c) => filaCita(c)).join('') : '<div class="lista-vacia">No hay citas este día.</div>'}
@@ -575,7 +575,7 @@ function vistaTrabajos() {
   const fotos = (S.estado.trabajos || []).slice().reverse();
   contenido.innerHTML = `
     <div class="titulo-pantalla"><h1>Mis fotos</h1></div>
-    <p style="color:var(--suave);font-size:15px;margin-top:-8px">Estas fotos las ve la clienta en su página. Suba las de sus mejores uñas.</p>
+    <p style="color:var(--suave);font-size:14px;margin-top:-8px">Estas fotos las ve la clienta en su página. Suba las de sus mejores uñas.</p>
     <label class="boton" style="margin-bottom:16px">${icono('camara', 20)} Subir fotos
       <input id="archivos" type="file" accept="image/*" multiple hidden>
     </label>

@@ -1,4 +1,23 @@
 const DEMO = /[?&]demo=1/.test(location.search);
+// ---- instalar en el teléfono ----
+let promptInstalar = null;
+const CLAVE_INSTALAR = 'unaspro-instalar';
+function yaInstalada() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+}
+function avisoInstalarOculto() {
+  return yaInstalada() || localStorage.getItem(CLAVE_INSTALAR) === 'no';
+}
+function comoInstalar() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua)) return 'Toque Compartir (el cuadro con la flecha) y luego «Agregar a inicio».';
+  if (/Android/.test(ua)) return 'Toque el menú de tres puntos y luego «Agregar a pantalla de inicio».';
+  return 'En el menú del navegador, elija «Instalar app» o «Agregar a pantalla de inicio».';
+}
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalar = e; });
+window.addEventListener('appinstalled', () => { localStorage.setItem(CLAVE_INSTALAR, 'no'); document.querySelectorAll('.instalar').forEach((n) => n.remove()); });
+
+const EJEMPLOS = [1, 2, 3, 4, 5, 6].map((n) => ({ url: '/assets/ejemplos/ejemplo-' + n + '.jpg', ejemplo: true }));
 const estado = { salon: null, servicios: [], trabajos: [], dias: [], listo: false };
 const sel = { servicioId: null, fecha: null, hora: null };
 const vista = document.getElementById('vista');
@@ -31,6 +50,7 @@ const ICONOS = {
   gema: '<path d="M12 3.5l7.5 5.2L12 20.5 4.5 8.7z"/><path d="M4.5 8.7h15"/>',
   pie: '<path d="M10 20c-2.2 0-3.6-1.8-3.6-4 0-2 .7-3.2.7-5.6C7.1 7 8.4 4 10.4 4c1.6 0 2.5 1.5 2.5 3.8 0 2-.4 3.3-.4 5.2 0 1.5.8 2.1.8 3.6 0 2-1.3 3.4-3.3 3.4z"/><circle cx="16.4" cy="7.2" r="1.3"/><circle cx="18.4" cy="10.4" r="1.1"/>',
   corazon: '<path d="M12 20.2S4.6 15.6 4.6 10.6A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.4 3c0 5-7.4 9.6-7.4 9.6z"/>',
+  movil: '<rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 18.5h3"/>',
 };
 function icono(nombre, tam) {
   const t = tam || 20;
@@ -148,6 +168,39 @@ function horarioTexto() {
   return dias ? dias + ' · ' + h.inicio + ' a ' + h.fin : '';
 }
 
+function avisoInstalar() {
+  if (avisoInstalarOculto()) return '';
+  return `<div class="instalar" id="aviso-instalar">
+    <div class="instalar-texto"><b>Lleve el salón en su teléfono</b><small>La app se abre con un toque, como cualquier otra.</small></div>
+    <button class="instalar-boton" id="boton-instalar">${icono('movil', 18)} Instalar</button>
+    <button class="instalar-cerrar" id="cerrar-instalar" aria-label="Cerrar">${icono('cerrar', 16)}</button>
+    <p class="instalar-como" id="instalar-como" hidden>${comoInstalar()}</p>
+  </div>`;
+}
+
+function engancharInstalar() {
+  const caja = document.getElementById('aviso-instalar');
+  if (!caja) return;
+  const como = document.getElementById('instalar-como');
+  document.getElementById('cerrar-instalar').addEventListener('click', () => {
+    localStorage.setItem(CLAVE_INSTALAR, 'no');
+    caja.remove();
+  });
+  document.getElementById('boton-instalar').addEventListener('click', async () => {
+    if (promptInstalar) {
+      promptInstalar.prompt();
+      try { await promptInstalar.userChoice; } catch (e) {}
+      promptInstalar = null;
+      return;
+    }
+    como.hidden = !como.hidden;
+  });
+}
+
+function fotosVisibles() {
+  return estado.trabajos && estado.trabajos.length ? estado.trabajos : EJEMPLOS;
+}
+
 function pintar() {
   const r = ruta();
   document.querySelectorAll('#barra a').forEach((a) => {
@@ -198,13 +251,15 @@ function revelar() {
 
 function vistaInicio() {
   const s = estado.salon;
-  const foto = estado.trabajos[0];
+  const todas = fotosVisibles();
+  const foto = { url: '/assets/portada.jpg', titulo: 'Nuestro salón' };
   const servicios = estado.servicios.slice(0, 4).map((x) => tarjetaServicio(x, false)).join('');
-  const fotos = estado.trabajos.slice(0, 4);
+  const fotos = todas.slice(0, 4);
   const galeria = fotos.length
-    ? `<div class="galeria">${fotos.map((f) => `<figure class="revela"><img loading="lazy" src="${esc(f.url)}" alt="${esc(f.titulo || 'Trabajo')}" data-foto="${esc(f.url)}"></figure>`).join('')}</div>`
+    ? `<div class="galeria">${fotos.map((f) => `<figure class="revela"><img loading="lazy" src="${esc(f.url)}" alt="${esc(f.titulo || 'Trabajo')}" data-foto="${esc(f.url)}">${f.ejemplo ? '<span class="marca-ejemplo">Ejemplo</span>' : ''}</figure>`).join('')}</div>`
     : `<div class="galeria-vacia revela">${icono('camara', 30)}<span>Fotos pronto</span></div>`;
   vista.innerHTML = `
+    ${avisoInstalar()}
     <section class="portada${foto ? ' con-foto' : ''}">
       ${foto ? `<img class="portada-foto" src="${esc(foto.url)}" alt="">` : '<div class="portada-textura"></div>'}
       <div class="portada-texto">
@@ -236,6 +291,7 @@ function vistaInicio() {
     </footer>`;
   engancharGaleria();
   engancharBotonesServicio();
+  engancharInstalar();
   revelar();
 }
 
@@ -249,12 +305,12 @@ function vistaServicios() {
 }
 
 function vistaTrabajos() {
-  const fotos = estado.trabajos;
+  const fotos = fotosVisibles();
+  const sonEjemplo = !(estado.trabajos && estado.trabajos.length);
   vista.innerHTML = `
     <div class="titulo-pantalla revela"><h1>Trabajos</h1></div>
-    ${fotos.length
-      ? `<div class="galeria">${fotos.map((f) => `<figure class="revela"><img loading="lazy" src="${esc(f.url)}" alt="${esc(f.titulo || 'Trabajo')}" data-foto="${esc(f.url)}"></figure>`).join('')}</div>`
-      : `<div class="galeria-vacia revela">${icono('camara', 34)}<span>Fotos pronto</span></div>`}
+    ${sonEjemplo ? '<p class="nota-ejemplo">Fotos de ejemplo. Cuando el salón suba las suyas, se cambian solas.</p>' : ''}
+    <div class="galeria">${fotos.map((f) => `<figure class="revela"><img loading="lazy" src="${esc(f.url)}" alt="${esc(f.titulo || 'Trabajo')}" data-foto="${esc(f.url)}">${f.ejemplo ? '<span class="marca-ejemplo">Ejemplo</span>' : ''}</figure>`).join('')}</div>
     <a class="boton" href="#/cita" style="margin-top:18px">${icono('calendario')} Pedir mi cita</a>`;
   engancharGaleria();
   revelar();
@@ -299,7 +355,7 @@ function vistaCita() {
 
     <section class="paso">
       <h2><span class="numero">3</span>¿A qué hora?</h2>
-      <div id="paso-horas"><p class="ayuda" style="color:var(--suave);font-size:15px">Primero elige el día.</p></div>
+      <div id="paso-horas"><p class="ayuda" style="color:var(--suave);font-size:14px">Primero elige el día.</p></div>
     </section>
 
     <section class="paso">
@@ -334,7 +390,7 @@ function pintarServicios() {
         <b style="font-size:17px">${esc(s.nombre)}</b>
         <div style="font-size:14px;color:var(--suave)">${esc(s.duracion || 45)} min${s.descripcion ? ' · ' + esc(s.descripcion) : ''}</div>
       </div>
-      <div class="precio" style="font-family:Georgia,serif;font-size:21px;color:var(--rosa-fuerte);white-space:nowrap">${precio(s.precio)}</div>
+      <div class="precio" style="font-family:Georgia,serif;font-size:20px;color:var(--rosa-fuerte);white-space:nowrap">${precio(s.precio)}</div>
     </div>`).join('');
   caja.querySelectorAll('[data-elegir]').forEach((el) => {
     el.addEventListener('click', () => {
