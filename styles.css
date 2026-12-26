@@ -563,3 +563,48 @@ body.panel .hoja .panel h2{font-size:26px}
 .cabecera-fila .marca{gap:11px;min-width:0}
 .cabecera-fila .marca .nombre small{font-size:11.5px;letter-spacing:.4px}
 body.panel .cabecera-fila .marca .nombre{font-size:21px}
+
+/* ================= acento fucsia ================= */
+:root{
+  --fucsia:#B0136A;
+  --fucsia-fuerte:#C2157A;
+  --fucsia-suave:#FBE2EF;
+  --rosa-fuerte:#B0136A;
+  --rosa:#C02579;
+}
+.boton{
+  background:linear-gradient(135deg,#D22A87 0%,#B0136A 100%);
+  box-shadow:0 10px 22px rgba(178,19,106,.28);
+}
+.boton:active{box-shadow:0 5px 12px rgba(178,19,106,.26)}
+.boton.secundario{background:#fff;color:var(--tinta);border:2px solid var(--borde);box-shadow:none}
+.boton.verde{background:var(--ok)}
+.precio-grande{color:var(--fucsia)}
+.servicio .precio{color:var(--fucsia)}
+.seccion a{color:var(--fucsia)}
+.tarjeta-servicio .icono-servicio{background:linear-gradient(150deg,#FCE7F3,#F6D6E8);border-color:#F3D2E5;color:var(--fucsia)}
+.tarjeta-servicio[role="button"]:hover{border-color:#E7BFD6}
+.portada{
+  background:linear-gradient(155deg,#FBE7EA 0%,#F8D6E2 42%,#F1C3D9 100%);
+  border-color:#F0D3E2;
+}
+.portada-textura{
+  background:
+    radial-gradient(40% 34% at 78% 14%, rgba(255,255,255,.9), transparent 70%),
+    radial-gradient(48% 42% at 16% 80%, rgba(214,42,135,.28), transparent 72%),
+    radial-gradient(32% 28% at 62% 58%, rgba(255,240,248,.85), transparent 70%),
+    repeating-linear-gradient(118deg, rgba(255,255,255,.22) 0 1px, transparent 1px 26px);
+}
+.portada .etiqueta{color:var(--fucsia)}
+.portada-marcas span{color:#4A3733}
+.pildora{background:var(--fucsia-suave);color:var(--fucsia)}
+.pildora.tarde{background:var(--fucsia);color:#fff}
+.pildora.pronto{background:var(--ok-claro);color:var(--ok)}
+.cinta button.activo{background:linear-gradient(135deg,#D22A87,#B0136A);border-color:#B0136A;color:#fff}
+.ingresos .cifra{color:var(--fucsia)}
+.seccion h2{position:relative}
+.seccion h2:after{content:"";display:block;width:34px;height:3px;border-radius:2px;background:var(--fucsia);margin-top:8px;opacity:.85}
+.icono-servicio svg{stroke:var(--fucsia)}
+.tarjeta-servicio .dur{color:#6E5A56}
+.pie-demo{color:#C9B4BD}
+.hoja .panel h2{color:var(--tinta)}
