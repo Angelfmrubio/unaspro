@@ -171,7 +171,7 @@ function horarioTexto() {
 function avisoInstalar() {
   if (avisoInstalarOculto()) return '';
   return `<div class="instalar" id="aviso-instalar">
-    <div class="instalar-texto"><b>Lleve el salón en su teléfono</b><small>La app se abre con un toque, como cualquier otra.</small></div>
+    <div class="instalar-texto"><b>Lleva la magia contigo</b></div>
     <button class="instalar-boton" id="boton-instalar">${icono('movil', 18)} Instalar</button>
     <button class="instalar-cerrar" id="cerrar-instalar" aria-label="Cerrar">${icono('cerrar', 16)}</button>
     <p class="instalar-como" id="instalar-como" hidden>${comoInstalar()}</p>
