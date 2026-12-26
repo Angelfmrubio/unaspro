@@ -1,3 +1,4 @@
+const DEMO = /[?&]demo=1/.test(location.search);
 const estado = { salon: null, servicios: [], trabajos: [], dias: [], listo: false };
 const sel = { servicioId: null, fecha: null, hora: null };
 const vista = document.getElementById('vista');
@@ -25,6 +26,11 @@ const ICONOS = {
   derecha: '<path d="M9 5l7 7-7 7"/>',
   reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alerta: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  brillo: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+  gota: '<path d="M12 3.2s6 6.3 6 10.3a6 6 0 0 1-12 0c0-4 6-10.3 6-10.3z"/>',
+  gema: '<path d="M12 3.5l7.5 5.2L12 20.5 4.5 8.7z"/><path d="M4.5 8.7h15"/>',
+  pie: '<path d="M10 20c-2.2 0-3.6-1.8-3.6-4 0-2 .7-3.2.7-5.6C7.1 7 8.4 4 10.4 4c1.6 0 2.5 1.5 2.5 3.8 0 2-.4 3.3-.4 5.2 0 1.5.8 2.1.8 3.6 0 2-1.3 3.4-3.3 3.4z"/><circle cx="16.4" cy="7.2" r="1.3"/><circle cx="18.4" cy="10.4" r="1.1"/>',
+  corazon: '<path d="M12 20.2S4.6 15.6 4.6 10.6A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.4 3c0 5-7.4 9.6-7.4 9.6z"/>',
 };
 function icono(nombre, tam) {
   const t = tam || 20;
@@ -55,6 +61,14 @@ function ruta() {
 }
 
 async function cargar() {
+  if (DEMO) {
+    const d = datosDemo();
+    Object.assign(estado, { salon: d.salon, servicios: d.servicios, trabajos: d.trabajos, dias: diasDemo(), listo: true });
+    document.getElementById('marca-nombre').innerHTML = esc(d.salon.nombre) + '<small>Demostración</small>';
+    document.title = 'Demostración — ' + d.salon.nombre;
+    pintar();
+    return;
+  }
   try {
     const r = await fetch('/api/publico', { cache: 'no-store' });
     const d = await r.json();
@@ -70,6 +84,61 @@ async function cargar() {
     return;
   }
   pintar();
+}
+
+function diasDemo() {
+  const salida = [];
+  const hoy = new Date();
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(hoy);
+    d.setDate(d.getDate() + i);
+    const dow = d.getDay();
+    salida.push({
+      fecha: d.toISOString().slice(0, 10),
+      abierto: [1, 2, 3, 4, 5, 6].includes(dow),
+      slots: [],
+    });
+  }
+  return salida;
+}
+
+function bienvenida() {
+  const s = estado.salon || {};
+  if (s.sonidoBienvenida === false) return;
+  try {
+    if (s.audioBienvenida) {
+      const a = new Audio(s.audioBienvenida);
+      a.volume = 0.35;
+      a.play().catch(() => {});
+      return;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const notas = [
+      { f: 587.33, t: 0.0 },
+      { f: 880.0, t: 0.16 },
+      { f: 1174.66, t: 0.32 },
+    ];
+    const maestro = ctx.createGain();
+    maestro.gain.value = 0.055;
+    maestro.connect(ctx.destination);
+    notas.forEach((n) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = n.f;
+      const t0 = ctx.currentTime + n.t;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(1, t0 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.5);
+      osc.connect(g);
+      g.connect(maestro);
+      osc.start(t0);
+      osc.stop(t0 + 1.6);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 2600);
+  } catch (e) {}
 }
 
 function horarioTexto() {
@@ -90,40 +159,67 @@ function pintar() {
   return vistaInicio();
 }
 
+function iconoServicio(nombre) {
+  const n = String(nombre || '').toLowerCase();
+  let k = 'brillo';
+  if (/pie|pedic/.test(n)) k = 'pie';
+  else if (/jelly|tip/.test(n)) k = 'gota';
+  else if (/poly|acril|gema/.test(n)) k = 'gema';
+  else if (/semi|permanente|esmalte/.test(n)) k = 'brillo';
+  else if (/dise|arte|decor/.test(n)) k = 'corazon';
+  return icono(k, 28);
+}
+
 function tarjetaServicio(s, conBoton) {
-  return `<div class="tarjeta servicio">
-    <div class="info">
-      <h3>${esc(s.nombre)}</h3>
-      <p>${esc(s.descripcion || '')}</p>
-      ${conBoton ? `<div class="acciones" style="margin-top:10px"><button class="boton chico" data-servicio="${esc(s.id)}">Pedir esta</button></div>` : ''}
-    </div>
-    <div>
-      <div class="precio">${precio(s.precio)}</div>
-      <span class="dur">${esc(s.duracion || 45)} min</span>
-    </div>
-  </div>`;
+  return `<article class="tarjeta-servicio revela"${conBoton ? ` data-servicio="${esc(s.id)}" role="button" tabindex="0"` : ''}>
+    <div class="icono-servicio">${iconoServicio(s.nombre)}</div>
+    <h3>${esc(s.nombre)}</h3>
+    <div class="precio-grande">${precio(s.precio)}</div>
+    <span class="dur">${icono('reloj', 13)} ${esc(s.duracion || 45)} min</span>
+  </article>`;
+}
+
+function revelar() {
+  const items = document.querySelectorAll('.revela:not(.entra)');
+  if (!('IntersectionObserver' in window)) {
+    items.forEach((el) => el.classList.add('entra'));
+    return;
+  }
+  const obs = new IntersectionObserver((entradas) => {
+    entradas.forEach((e) => {
+      if (e.isIntersecting) {
+        e.target.classList.add('entra');
+        obs.unobserve(e.target);
+      }
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  items.forEach((el) => obs.observe(el));
 }
 
 function vistaInicio() {
   const s = estado.salon;
-  const servicios = estado.servicios.slice(0, 3).map((x) => tarjetaServicio(x, false)).join('');
+  const foto = estado.trabajos[0];
+  const servicios = estado.servicios.slice(0, 4).map((x) => tarjetaServicio(x, false)).join('');
   const fotos = estado.trabajos.slice(0, 4);
   const galeria = fotos.length
-    ? `<div class="galeria">${fotos.map((f) => `<figure><img loading="lazy" src="${esc(f.url)}" alt="${esc(f.titulo || 'Trabajo')}" data-foto="${esc(f.url)}"></figure>`).join('')}</div>`
-    : `<div class="aviso-fotos">Muy pronto aquí las fotos de los trabajos.</div>`;
+    ? `<div class="galeria">${fotos.map((f) => `<figure class="revela"><img loading="lazy" src="${esc(f.url)}" alt="${esc(f.titulo || 'Trabajo')}" data-foto="${esc(f.url)}"></figure>`).join('')}</div>`
+    : `<div class="galeria-vacia revela">${icono('camara', 30)}<span>Fotos pronto</span></div>`;
   vista.innerHTML = `
-    <section class="hero">
-      <span class="etiqueta">Citas abiertas</span>
-      <h1>${esc(s.nombre)}</h1>
-      <p>Uñas cuidadas, con calma y con cariño. Pide tu cita en un minuto y te confirmo por WhatsApp.</p>
-      <div class="acciones">
+    <section class="portada${foto ? ' con-foto' : ''}">
+      ${foto ? `<img class="portada-foto" src="${esc(foto.url)}" alt="">` : '<div class="portada-textura"></div>'}
+      <div class="portada-texto">
+        <span class="etiqueta">Citas abiertas</span>
+        <h1>${esc(s.nombre)}</h1>
+        <div class="portada-marcas">
+          <span>${icono('calendario', 17)} Cita en un minuto</span>
+          <span>${icono('whatsapp', 17)} Te confirmo por WhatsApp</span>
+        </div>
         <a class="boton" href="#/cita">${icono('calendario')} Pedir mi cita</a>
-        <a class="boton secundario" href="#/trabajos">Ver trabajos</a>
       </div>
     </section>
 
-    <div class="seccion"><h2>Servicios y precios</h2><a href="#/servicios">Ver todos</a></div>
-    ${servicios || '<div class="lista-vacia">Todavía no hay servicios cargados.</div>'}
+    <div class="seccion"><h2>Servicios</h2><a href="#/servicios">Ver todos</a></div>
+    <div class="rejilla-servicios">${servicios || '<div class="lista-vacia">Sin servicios todavía.</div>'}</div>
 
     <div class="seccion"><h2>Trabajos</h2><a href="#/trabajos">Ver galería</a></div>
     ${galeria}
@@ -131,33 +227,37 @@ function vistaInicio() {
     <footer class="pie-oscuro">
       <img class="logo-pie" src="/assets/logo-blanco.png" alt="${esc(s.nombre)}">
       <div class="pie-datos">
-        ${s.direccion ? `<div><strong>Dónde:</strong> ${esc(s.direccion)}</div>` : ''}
-        <div><strong>Horario:</strong> ${esc(horarioTexto())}</div>
-        ${s.instagram ? `<div><strong>Instagram:</strong> ${esc(s.instagram)}</div>` : ''}
+        ${s.direccion ? `<div>${icono('inicio', 15)} ${esc(s.direccion)}</div>` : ''}
+        <div>${icono('reloj', 15)} ${esc(horarioTexto())}</div>
+        ${s.instagram ? `<div>${esc(s.instagram)}</div>` : ''}
       </div>
       ${s.whatsapp ? `<a class="boton claro" href="${wa(s.whatsapp, 'Hola, quiero información sobre las uñas.')}" target="_blank" rel="noopener">${icono('whatsapp')} Escribir por WhatsApp</a>` : ''}
+      <a class="pie-demo" href="${DEMO ? '/' : '/?demo=1'}">${DEMO ? 'Salir de la demostración' : 'Ver una demostración'}</a>
     </footer>`;
   engancharGaleria();
   engancharBotonesServicio();
+  revelar();
 }
 
 function vistaServicios() {
   vista.innerHTML = `
-    <div class="titulo-pantalla" style="margin-top:14px"><h1>Servicios y precios</h1></div>
-    ${estado.servicios.map((s) => tarjetaServicio(s, true)).join('') || '<div class="lista-vacia">Todavía no hay servicios cargados.</div>'}
-    <a class="boton" href="#/cita" style="margin-top:10px">${icono('calendario')} Pedir mi cita</a>`;
+    <div class="titulo-pantalla revela"><h1>Servicios</h1></div>
+    <div class="rejilla-servicios">${estado.servicios.map((s) => tarjetaServicio(s, true)).join('') || '<div class="lista-vacia">Sin servicios todavía.</div>'}</div>
+    <a class="boton" href="#/cita" style="margin-top:18px">${icono('calendario')} Pedir mi cita</a>`;
   engancharBotonesServicio();
+  revelar();
 }
 
 function vistaTrabajos() {
   const fotos = estado.trabajos;
   vista.innerHTML = `
-    <div class="titulo-pantalla" style="margin-top:14px"><h1>Trabajos</h1></div>
+    <div class="titulo-pantalla revela"><h1>Trabajos</h1></div>
     ${fotos.length
-      ? `<div class="galeria">${fotos.map((f) => `<figure><img loading="lazy" src="${esc(f.url)}" alt="${esc(f.titulo || 'Trabajo')}" data-foto="${esc(f.url)}"></figure>`).join('')}</div>`
-      : `<div class="aviso-fotos">Muy pronto aquí las fotos de los trabajos.</div>`}
+      ? `<div class="galeria">${fotos.map((f) => `<figure class="revela"><img loading="lazy" src="${esc(f.url)}" alt="${esc(f.titulo || 'Trabajo')}" data-foto="${esc(f.url)}"></figure>`).join('')}</div>`
+      : `<div class="galeria-vacia revela">${icono('camara', 34)}<span>Fotos pronto</span></div>`}
     <a class="boton" href="#/cita" style="margin-top:18px">${icono('calendario')} Pedir mi cita</a>`;
   engancharGaleria();
+  revelar();
 }
 
 function engancharGaleria() {
@@ -188,7 +288,7 @@ function vistaCita() {
     <div id="aviso-cita"></div>
 
     <section class="paso">
-      <h2><span class="numero">1</span>¿Qué te vas a hacer?</h2>
+      <h2><span class="numero">1</span>¿Qué te haces?</h2>
       <div id="paso-servicios"></div>
     </section>
 
@@ -211,14 +311,14 @@ function vistaCita() {
       <div class="campo">
         <label for="f-tel">Tu WhatsApp</label>
         <input id="f-tel" inputmode="tel" autocomplete="tel" placeholder="Ej: 0414 1234567">
-        <div class="ayuda">Ahí te confirmo la cita.</div>
+        
       </div>
       <div class="campo">
         <label for="f-nota">¿Algo que deba saber? (opcional)</label>
         <textarea id="f-nota" placeholder="Ej: vengo con mi hija, tengo las uñas cortas…"></textarea>
       </div>
       <button class="boton" id="btn-confirmar">Confirmar mi cita</button>
-      <div class="ayuda" style="text-align:center;margin-top:10px">No se paga nada por aquí. El pago es en el salón.</div>
+      <div class="ayuda centro">Pago en el salón</div>
     </section>`;
   pintarServicios();
   pintarDias();
@@ -293,6 +393,27 @@ async function cargarHoras(fecha) {
   }
 }
 
+async function pintarConfirmacion(c, demo) {
+  const texto = `Hola, soy ${c.nombre}. Acabo de pedir cita para ${c.servicio} el ${fechaLarga(c.fecha)} a las ${c.hora}. ¿Me la confirma, por favor?`;
+  vista.innerHTML = `
+    <div class="tarjeta confirmacion">
+      <div class="sello">${icono('check', 34)}</div>
+      <h1>Quedó pedida</h1>
+      <p style="color:var(--suave)">${esc(c.nombre)}, tu cita quedó anotada. Te confirmo por WhatsApp.</p>
+      <div class="resumen">
+        <div><span>Servicio</span><strong>${esc(c.servicio)}</strong></div>
+        <div><span>Día</span><strong>${fechaLarga(c.fecha)}</strong></div>
+        <div><span>Hora</span><strong>${esc(c.hora)}</strong></div>
+        <div><span>Precio</span><strong>${precio(c.precio)}</strong></div>
+      </div>
+      ${demo ? '<div class="aviso info">Esto es una demostración: no se guardó ninguna cita.</div>' : ''}
+      ${estado.salon.whatsapp && !demo ? `<a class="boton verde" href="${wa(estado.salon.whatsapp, texto)}" target="_blank" rel="noopener">${icono('whatsapp')} Confirmar por WhatsApp</a>` : ''}
+      <a class="boton secundario" href="#/" style="margin-top:10px">Volver al inicio</a>
+    </div>`;
+  sel.hora = null;
+  window.scrollTo(0, 0);
+}
+
 async function confirmar() {
   const aviso = document.getElementById('aviso-cita');
   aviso.innerHTML = '';
@@ -308,6 +429,11 @@ async function confirmar() {
   const btn = document.getElementById('btn-confirmar');
   btn.disabled = true;
   btn.textContent = 'Guardando…';
+  if (DEMO) {
+    const s = estado.servicios.find((x) => x.id === sel.servicioId) || { nombre: '', precio: 0 };
+    pintarConfirmacion({ nombre, servicio: s.nombre, precio: s.precio, fecha: sel.fecha, hora: sel.hora }, true);
+    return;
+  }
   try {
     const r = await fetch('/api/cita', {
       method: 'POST',
@@ -316,24 +442,7 @@ async function confirmar() {
     });
     const d = await r.json();
     if (!r.ok || d.error) throw new Error(d.error || 'No pude guardar tu cita.');
-    const c = d.cita;
-    const texto = `Hola, soy ${c.nombre}. Acabo de pedir cita para ${c.servicio} el ${fechaLarga(c.fecha)} a las ${c.hora}. ¿Me la confirma, por favor?`;
-    vista.innerHTML = `
-      <div class="tarjeta confirmacion">
-        <div class="sello">${icono('check', 34)}</div>
-        <h1>Quedó pedida</h1>
-        <p style="color:var(--suave)">${esc(c.nombre)}, tu cita quedó anotada. Te confirmo por WhatsApp.</p>
-        <div class="resumen">
-          <div><span>Servicio</span><strong>${esc(c.servicio)}</strong></div>
-          <div><span>Día</span><strong>${fechaLarga(c.fecha)}</strong></div>
-          <div><span>Hora</span><strong>${c.hora}</strong></div>
-          <div><span>Precio</span><strong>${precio(c.precio)}</strong></div>
-        </div>
-        ${estado.salon.whatsapp ? `<a class="boton verde" href="${wa(estado.salon.whatsapp, texto)}" target="_blank" rel="noopener">${icono('whatsapp')} Confirmar por WhatsApp</a>` : ''}
-        <a class="boton secundario" href="#/" style="margin-top:10px">Volver al inicio</a>
-      </div>`;
-    sel.hora = null;
-    window.scrollTo(0, 0);
+    pintarConfirmacion(d.cita, false);
   } catch (e) {
     btn.disabled = false;
     btn.textContent = 'Confirmar mi cita';
@@ -341,6 +450,16 @@ async function confirmar() {
     if (String(e.message).includes('ocup')) cargarHoras(sel.fecha);
   }
 }
+
+let yaSono = false;
+function primerToque() {
+  if (yaSono || DEMO) return;
+  yaSono = true;
+  bienvenida();
+}
+['pointerdown', 'touchstart', 'keydown'].forEach((ev) =>
+  window.addEventListener(ev, primerToque, { once: true, passive: true })
+);
 
 window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0);

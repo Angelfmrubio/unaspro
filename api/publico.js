@@ -18,6 +18,8 @@ export default async function handler(req, res) {
         instagram: s.instagram,
         moneda: s.moneda,
         horario: s.horario,
+        sonidoBienvenida: s.sonidoBienvenida !== false,
+        audioBienvenida: s.audioBienvenida || '',
       },
       servicios: (estado.servicios || []).filter((x) => x.activo !== false),
       trabajos: (estado.trabajos || []).slice().reverse(),

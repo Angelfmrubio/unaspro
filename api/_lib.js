@@ -20,6 +20,9 @@ export function estadoInicial() {
       clave: '1234',
       mensajeRecordatorio:
         'Hola {nombre}, soy {salon}. Ya pasaron {dias} días desde tu última visita y esas uñas piden cariño otra vez. ¿Te agendo esta semana?',
+      sonidoBienvenida: true,
+      audioBienvenida: '',
+      mensajeCita: 'Hola {nombre}, le recuerdo su cita de {servicio} mañana a las {hora} en {salon}. ¿Nos vemos?',
       mensajeGracias: 'Gracias por venir, {nombre}. Nos vemos en la próxima.',
     },
     servicios: [
@@ -34,6 +37,7 @@ export function estadoInicial() {
     clientas: [],
     citas: [],
     recordatorios: [],
+    fotos: [],
   };
 }
 
@@ -80,7 +84,7 @@ async function leerBytes() {
     }
   }
   // 1) lectura autenticada: no pasa por el CDN público
-  const directa = await fetch(API_BLOB + '/' + RUTA_ESTADO, {
+  const directa = await fetch(API_BLOB + '/' + RUTA_ESTADO + '?v=' + Date.now() + Math.random().toString(36).slice(2), {
     headers: { Authorization: 'Bearer ' + TOKEN_BLOB, 'x-api-version': '7' },
     cache: 'no-store',
   });

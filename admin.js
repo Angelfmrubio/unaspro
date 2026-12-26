@@ -76,7 +76,50 @@ function mensajeRecordatorio(f) {
     .replace(/\{dias\}/g, dias);
 }
 
+const DEMO = /[?&]demo=1/.test(location.search);
+
+function fichasDemo(d) {
+  const hoy = hoyISO();
+  return (d.clientas || []).map((c) => {
+    const suyas = (d.citas || []).filter((x) => x.clientaId === c.id && x.estado === 'atendida').sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+    const ultima = suyas[0] ? suyas[0].fecha : null;
+    const proxima = ultima ? sumar(ultima, d.salon.retoqueDias || 21) : null;
+    return {
+      id: c.id, nombre: c.nombre, telefono: c.telefono, notas: c.notas || '',
+      ultima, visitas: suyas.length, proxima,
+      diasDesde: ultima ? entre(ultima, hoy) : null,
+      ultimoRecordatorio: null,
+    };
+  });
+}
+
+function ingresos() {
+  const hoy = hoyISO();
+  const mes = hoy.slice(0, 7);
+  const dow = new Date(hoy + 'T12:00:00').getDay();
+  const inicioSemana = sumar(hoy, -((dow + 6) % 7));
+  let mesTotal = 0, semTotal = 0, mesCitas = 0, semCitas = 0;
+  for (const c of S.estado.citas || []) {
+    if (c.estado !== 'atendida') continue;
+    const f = c.fecha || '';
+    const p = Number(c.precio) || 0;
+    if (f.slice(0, 7) === mes) { mesTotal += p; mesCitas++; }
+    if (f >= inicioSemana && f <= hoy) { semTotal += p; semCitas++; }
+  }
+  return { mesTotal, semTotal, mesCitas, semCitas };
+}
+
+function mensajeCita(c) {
+  const s = S.estado.settings;
+  return String(s.mensajeCita || 'Hola {nombre}, le recuerdo su cita de {servicio} mañana a las {hora} en {salon}. ¿Nos vemos?')
+    .replace(/\{nombre\}/g, primerNombre(c.nombre))
+    .replace(/\{servicio\}/g, c.servicio || '')
+    .replace(/\{hora\}/g, c.hora || '')
+    .replace(/\{salon\}/g, s.salon);
+}
+
 async function api(accion, datos) {
+  if (DEMO) throw new Error('Esto es una demostración: los cambios no se guardan.');
   const r = await fetch('/api/admin', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -136,11 +179,13 @@ function pintarPanel() {
       </div>
     </div></header>
     <div class="contenedor">
+      ${DEMO ? '<div class="aviso demo">Está viendo una demostración. Los cambios no se guardan. <a href="/admin">Entrar al panel real</a></div>' : ''}
       <div class="cinta" id="cinta">
         <button data-tab="seguimiento" class="${S.tab === 'seguimiento' ? 'activo' : ''}">Seguimiento${pendientes ? ' · ' + pendientes : ''}</button>
         <button data-tab="agenda" class="${S.tab === 'agenda' ? 'activo' : ''}">Agenda</button>
         <button data-tab="clientas" class="${S.tab === 'clientas' ? 'activo' : ''}">Clientas</button>
         <button data-tab="trabajos" class="${S.tab === 'trabajos' ? 'activo' : ''}">Trabajos</button>
+        <button data-tab="compartir" class="${S.tab === 'compartir' ? 'activo' : ''}">Compartir</button>
         <button data-tab="ajustes" class="${S.tab === 'ajustes' ? 'activo' : ''}">Ajustes</button>
       </div>
       <div id="contenido"></div>
@@ -160,6 +205,7 @@ function pintarPanel() {
   else if (S.tab === 'agenda') vistaAgenda();
   else if (S.tab === 'clientas') vistaClientas();
   else if (S.tab === 'trabajos') vistaTrabajos();
+  else if (S.tab === 'compartir') vistaCompartir();
   else vistaAjustes();
 }
 
@@ -215,8 +261,34 @@ function vistaSeguimiento() {
   const hoy = hoyISO();
   const citasHoy = (S.estado.citas || []).filter((x) => x.fecha === hoy && x.estado !== 'cancelada');
   const contenido = document.getElementById('contenido');
+  const ing = ingresos();
+  const manana = sumar(hoy, 1);
+  const citasManana = (S.estado.citas || [])
+    .filter((x) => x.fecha === manana && x.estado !== 'cancelada')
+    .sort((a, b) => (a.hora < b.hora ? -1 : 1));
   contenido.innerHTML = `
     <div class="titulo-pantalla"><h1>Seguimiento</h1></div>
+
+    <div class="ingresos">
+      <div class="bloque">
+        <span class="rotulo">Este mes</span>
+        <b class="cifra">${precio(ing.mesTotal)}</b>
+        <span class="pie">${ing.mesCitas} ${ing.mesCitas === 1 ? 'cita atendida' : 'citas atendidas'}</span>
+      </div>
+      <div class="bloque semana">
+        <span class="rotulo">Esta semana</span>
+        <b class="cifra">${precio(ing.semTotal)}</b>
+        <span class="pie">${ing.semCitas} ${ing.semCitas === 1 ? 'cita' : 'citas'}</span>
+      </div>
+    </div>
+
+    ${citasManana.length ? `<div class="seccion"><h2>Mañana</h2></div>
+      <div class="tarjeta">
+        ${citasManana.map((c) => `<div class="recordatorio">
+          <div class="datos"><b>${esc(c.hora)} · ${esc(c.nombre)}</b><small>${esc(c.servicio)}</small></div>
+          ${c.telefono ? `<a class="boton chico wsp-mini" href="${wa(c.telefono, mensajeCita(c))}" target="_blank" rel="noopener">${icono('whatsapp', 17)} Recordar</a>` : '<span style="font-size:13px;color:var(--suave)">Sin teléfono</span>'}
+        </div>`).join('')}
+      </div>` : ''}
 
     <div class="tarjeta" style="background:linear-gradient(150deg,#FCEFF1,#F8E7E4);border:0">
       <h2 style="font-size:20px;margin-bottom:6px">${c.paraEscribir.length ? 'Hoy hay ' + c.paraEscribir.length + (c.paraEscribir.length === 1 ? ' clienta' : ' clientas') + ' para escribirle' : 'Hoy no hay nadie atrasada'}</h2>
@@ -383,6 +455,25 @@ function hojaClienteDetalle(id) {
       <button class="boton chico secundario" id="editar-cliente">${icono('lapiz', 18)} Editar</button>
       <button class="boton chico secundario" id="borrar-cliente" style="color:var(--alerta)">${icono('basura', 18)} Borrar</button>
     </div>
+    <div class="seccion"><h2>Sus uñas</h2></div>
+    <div class="tarjeta">
+      <div class="fotos-clienta">
+        ${(S.estado.fotos || []).filter((x) => x.clientaId === id).map((f) => `<figure class="foto-clienta">
+          <img src="${esc(f.url)}" alt="${f.tipo === 'antes' ? 'Antes' : 'Después'}">
+          <figcaption>${f.tipo === 'antes' ? 'Antes' : 'Después'} · ${fechaCorta(f.fecha)}</figcaption>
+          <button data-borrar-foto-cli="${esc(f.id)}" aria-label="Borrar">${icono('cerrar', 14)}</button>
+        </figure>`).join('') || '<div class="lista-vacia">Suba la foto de antes y la de después.</div>'}
+      </div>
+      <div class="barra-acciones">
+        <label class="boton chico secundario">${icono('camara', 17)} Foto de antes
+          <input type="file" accept="image/*" data-foto-cli="antes" hidden>
+        </label>
+        <label class="boton chico secundario">${icono('camara', 17)} Foto de después
+          <input type="file" accept="image/*" data-foto-cli="despues" hidden>
+        </label>
+      </div>
+    </div>
+
     <div class="seccion"><h2>Historial</h2></div>
     <div class="tarjeta">
       ${citas.length ? citas.map((c) => `<div class="dato"><span>${fechaCorta(c.fecha)} ${esc(c.hora)}<br><small style="color:var(--suave)">${esc(c.servicio)}</small></span><b>${c.estado === 'atendida' ? '✓ atendida' : esc(c.estado)}</b></div>`).join('') : '<div class="lista-vacia">Sin citas todavía.</div>'}
@@ -390,6 +481,24 @@ function hojaClienteDetalle(id) {
   document.getElementById('cerrar-hoja').addEventListener('click', cerrarHoja);
   const ag = document.getElementById('agendar-cliente');
   if (ag) ag.addEventListener('click', () => hojaCita({ clientaId: id, fecha: f.proxima && f.proxima > hoy ? f.proxima : hoy }));
+  const hojaActual = document.getElementById('hoja-panel');
+  hojaActual.querySelectorAll('[data-foto-cli]').forEach((inp) => {
+    inp.addEventListener('change', async (e) => {
+      const archivo = (e.target.files || [])[0];
+      if (!archivo) return;
+      try {
+        const imagen = await comprimir(archivo);
+        await api('subirFotoClienta', { clientaId: id, tipo: inp.dataset.fotoCli, imagen });
+        hojaClienteDetalle(id);
+      } catch (err) { alert(err.message); }
+    });
+  });
+  hojaActual.querySelectorAll('[data-borrar-foto-cli]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      if (!confirm('¿Borrar esta foto?')) return;
+      try { await api('borrarFotoClienta', { id: b.dataset.borrarFotoCli }); hojaClienteDetalle(id); } catch (e) { alert(e.message); }
+    });
+  });
   document.getElementById('editar-cliente').addEventListener('click', () => hojaClienta(f));
   document.getElementById('borrar-cliente').addEventListener('click', async () => {
     if (!confirm('¿Borrar a ' + f.nombre + ' y su historial?')) return;
@@ -521,6 +630,40 @@ function comprimir(archivo) {
   });
 }
 
+/* ---------------- compartir ---------------- */
+function vistaCompartir() {
+  const url = location.origin + '/';
+  const contenido = document.getElementById('contenido');
+  const texto = 'Mira mi página de citas: ' + url;
+  contenido.innerHTML = `
+    <div class="titulo-pantalla"><h1>Compartir</h1></div>
+    <div class="tarjeta">
+      <div class="enlace-caja"><span>${esc(url)}</span><button class="boton chico secundario" id="copiar">Copiar</button></div>
+      <a class="boton verde" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">${icono('whatsapp')} Enviar por WhatsApp</a>
+      <div class="qr-caja"><div id="qr"></div></div>
+      <p class="ayuda centro">Péguelo en el local: la clienta lo escanea y cae en su página.</p>
+      <a class="boton secundario" id="bajar-qr" download="qr-salon.svg">Descargar el QR</a>
+    </div>`;
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    const svg = document.querySelector('#qr svg');
+    if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', 'auto'); }
+    const blob = new Blob([qr.createSvgTag({ cellSize: 8, margin: 3 })], { type: 'image/svg+xml' });
+    document.getElementById('bajar-qr').href = URL.createObjectURL(blob);
+  } catch (e) {
+    document.getElementById('qr').textContent = 'No pude dibujar el QR.';
+  }
+  document.getElementById('copiar').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      document.getElementById('copiar').textContent = 'Copiado';
+    } catch (e) {}
+  });
+}
+
 /* ---------------- ajustes ---------------- */
 function vistaAjustes() {
   const s = S.estado.settings;
@@ -556,8 +699,27 @@ function vistaAjustes() {
     <div class="tarjeta">
       <div class="campo"><label for="a-retoque">Días para volver</label><input id="a-retoque" type="number" min="7" max="120" value="${esc(s.retoqueDias)}">
         <div class="ayuda">Desde la última visita. Lo normal son 21 días.</div></div>
-      <div class="campo"><label for="a-mensaje">Mensaje que le arma la app</label><textarea id="a-mensaje" rows="4">${esc(s.mensajeRecordatorio)}</textarea>
+      <div class="campo"><label for="a-mensaje">Mensaje para las que ya les toca volver</label><textarea id="a-mensaje" rows="4">${esc(s.mensajeRecordatorio)}</textarea>
         <div class="ayuda">Puede usar {nombre}, {salon} y {dias}. Usted lo envía desde su WhatsApp, la app no envía sola.</div></div>
+    </div>
+
+    <div class="seccion"><h2>Recordatorio de la cita</h2></div>
+    <div class="tarjeta">
+      <div class="campo"><label for="a-mensaje-cita">Mensaje del día antes</label><textarea id="a-mensaje-cita" rows="3">${esc(s.mensajeCita || 'Hola {nombre}, le recuerdo su cita de {servicio} mañana a las {hora} en {salon}. ¿Nos vemos?')}</textarea>
+        <div class="ayuda">Puede usar {nombre}, {servicio}, {hora} y {salon}.</div></div>
+    </div>
+
+    <div class="seccion"><h2>Sonido de bienvenida</h2></div>
+    <div class="tarjeta">
+      <div class="fila-check"><label><input type="checkbox" id="a-sonido" ${s.sonidoBienvenida !== false ? 'checked' : ''}>Suena al entrar a la página</label></div>
+      <div class="ayuda" style="margin-bottom:10px">Suena una sola vez, bajito, cuando la clienta toca la pantalla. Si sube su audio, suena ese.</div>
+      <div class="barra-acciones">
+        <label class="boton chico secundario">${icono('camara', 17)} Subir mi audio (MP3)
+          <input id="a-audio" type="file" accept="audio/*" hidden>
+        </label>
+        ${s.audioBienvenida ? '<button class="boton chico secundario" id="quitar-audio">Quitar audio</button>' : ''}
+      </div>
+      ${s.audioBienvenida ? '<div class="ayuda" style="margin-top:10px">Audio propio cargado.</div>' : ''}
     </div>
 
     <div class="seccion"><h2>Seguridad</h2></div>
@@ -566,6 +728,34 @@ function vistaAjustes() {
     </div>
 
     <button class="boton" id="guardar-ajustes">Guardar todo</button>`;
+
+  const inpAudio = document.getElementById('a-audio');
+  if (inpAudio) {
+    inpAudio.addEventListener('change', async (e) => {
+      const archivo = (e.target.files || [])[0];
+      if (!archivo) return;
+      if (archivo.size > 4_000_000) return alert('El audio es muy pesado (máximo 4 MB).');
+      try {
+        const dataUrl = await new Promise((res, rej) => {
+          const l = new FileReader();
+          l.onload = () => res(l.result);
+          l.onerror = () => rej(new Error('No pude leer el audio.'));
+          l.readAsDataURL(archivo);
+        });
+        await api('subirAudio', { audio: dataUrl });
+        vistaAjustes();
+      } catch (err) { alert(err.message); }
+    });
+  }
+  const quitar = document.getElementById('quitar-audio');
+  if (quitar) {
+    quitar.addEventListener('click', async () => {
+      try {
+        await api('guardarAjustes', { settings: { audioBienvenida: '', sonidoBienvenida: document.getElementById('a-sonido').checked } });
+        vistaAjustes();
+      } catch (e) { alert(e.message); }
+    });
+  }
 
   document.getElementById('guardar-ajustes').addEventListener('click', async () => {
     const dias = Array.from(document.querySelectorAll('[data-dia-h]'))
@@ -582,12 +772,15 @@ function vistaAjustes() {
           moneda: document.getElementById('a-moneda').value,
           retoqueDias: document.getElementById('a-retoque').value,
           mensajeRecordatorio: document.getElementById('a-mensaje').value,
+          mensajeCita: document.getElementById('a-mensaje-cita').value,
           horario: {
             dias,
             inicio: document.getElementById('a-inicio').value,
             fin: document.getElementById('a-fin').value,
             turno: document.getElementById('a-turno').value,
           },
+          sonidoBienvenida: document.getElementById('a-sonido').checked,
+          audioBienvenida: S.estado.settings.audioBienvenida || '',
           clave: document.getElementById('a-clave').value,
         },
       });
@@ -616,6 +809,22 @@ hoja.addEventListener('click', (e) => { if (e.target === hoja) cerrarHoja(); });
 
 /* ---------------- arranque ---------------- */
 (async function inicio() {
+  if (DEMO) {
+    const d = datosDemo();
+    S.estado = {
+      settings: { ...d.salon, salon: d.salon.nombre, clave: '' },
+      servicios: d.servicios,
+      trabajos: d.trabajos,
+      clientas: d.clientas,
+      citas: d.citas,
+      fotos: d.fotos || [],
+      recordatorios: [],
+    };
+    S.fichas = fichasDemo(d);
+    S.dia = hoyISO();
+    pintarPanel();
+    return;
+  }
   if (!S.clave) return pantallaEntrada();
   try {
     await api('estado');

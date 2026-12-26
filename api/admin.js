@@ -187,6 +187,44 @@ export default async function handler(req, res) {
         ];
         break;
       }
+      case 'subirAudio': {
+        const m = /^data:audio\/(mpeg|mp3|wav|ogg|webm|mp4);base64,(.+)$/.exec(String(b.audio || ''));
+        if (!m) return json(res, 400, { error: 'El audio no llegó en un formato válido (use MP3).' });
+        const buf = Buffer.from(m[2], 'base64');
+        if (buf.length > 4_000_000) return json(res, 400, { error: 'El audio es muy pesado (máximo 4 MB).' });
+        const nombre = 'audio/' + id('audio') + '.mp3';
+        const token = process.env.BLOB_READ_WRITE_TOKEN;
+        if (!token) return json(res, 500, { error: 'No hay almacenamiento configurado.' });
+        const r = await fetch('https://blob.vercel-storage.com/' + nombre, {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer ' + token,
+            'x-content-type': 'audio/mpeg',
+            'x-add-random-suffix': '1',
+            'x-cache-control-max-age': '31536000',
+            'x-api-version': '7',
+          },
+          body: buf,
+        });
+        if (!r.ok) return json(res, 500, { error: 'No pude subir el audio (' + r.status + ')' });
+        const datos = await r.json();
+        estado.settings.audioBienvenida = datos.url;
+        break;
+      }
+      case 'subirFotoClienta': {
+        const clientaId = String(b.clientaId || '');
+        const tipo = b.tipo === 'antes' ? 'antes' : 'despues';
+        if (!estado.clientas.some((c) => c.id === clientaId)) {
+          return json(res, 400, { error: 'No encontré esa clienta.' });
+        }
+        const url = await subirImagen(b.imagen);
+        estado.fotos = [...(estado.fotos || []), { id: id('fcli'), clientaId, tipo, url, fecha: new Date().toISOString().slice(0, 10) }];
+        break;
+      }
+      case 'borrarFotoClienta': {
+        estado.fotos = (estado.fotos || []).filter((x) => x.id !== b.id);
+        break;
+      }
       case 'borrarTrabajo': {
         estado.trabajos = (estado.trabajos || []).filter((x) => x.id !== b.id);
         break;
@@ -204,6 +242,9 @@ export default async function handler(req, res) {
           moneda: String(s.moneda || actual.moneda).slice(0, 6),
           retoqueDias: Math.min(120, Math.max(7, Number(s.retoqueDias) || actual.retoqueDias)),
           mensajeRecordatorio: String(s.mensajeRecordatorio || actual.mensajeRecordatorio).slice(0, 400),
+          sonidoBienvenida: s.sonidoBienvenida === undefined ? actual.sonidoBienvenida !== false : Boolean(s.sonidoBienvenida),
+          audioBienvenida: String(s.audioBienvenida !== undefined ? s.audioBienvenida : actual.audioBienvenida || '').slice(0, 300),
+          mensajeCita: String(s.mensajeCita || actual.mensajeCita || 'Hola {nombre}, le recuerdo su cita de {servicio} mañana a las {hora} en {salon}. ¿Nos vemos?').slice(0, 300),
           mensajeGracias: String(s.mensajeGracias || actual.mensajeGracias).slice(0, 300),
           horario: {
             dias: Array.isArray(s.horario && s.horario.dias) ? s.horario.dias.map(Number) : actual.horario.dias,
