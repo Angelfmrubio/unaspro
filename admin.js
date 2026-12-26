@@ -181,12 +181,12 @@ function pintarPanel() {
     <div class="contenedor">
       ${DEMO ? '<div class="aviso demo">Está viendo una demostración. Los cambios no se guardan. <a href="/admin">Entrar al panel real</a></div>' : ''}
       <div class="cinta" id="cinta">
-        <button data-tab="seguimiento" class="${S.tab === 'seguimiento' ? 'activo' : ''}">Seguimiento${pendientes ? ' · ' + pendientes : ''}</button>
+        <button data-tab="seguimiento" class="${S.tab === 'seguimiento' ? 'activo' : ''}">Hoy${pendientes ? ' · ' + pendientes : ''}</button>
         <button data-tab="agenda" class="${S.tab === 'agenda' ? 'activo' : ''}">Agenda</button>
-        <button data-tab="clientas" class="${S.tab === 'clientas' ? 'activo' : ''}">Clientas</button>
-        <button data-tab="trabajos" class="${S.tab === 'trabajos' ? 'activo' : ''}">Trabajos</button>
-        <button data-tab="compartir" class="${S.tab === 'compartir' ? 'activo' : ''}">Compartir</button>
-        <button data-tab="ajustes" class="${S.tab === 'ajustes' ? 'activo' : ''}">Ajustes</button>
+        <button data-tab="clientas" class="${S.tab === 'clientas' ? 'activo' : ''}">Mis clientas</button>
+        <button data-tab="trabajos" class="${S.tab === 'trabajos' ? 'activo' : ''}">Mis fotos</button>
+        <button data-tab="compartir" class="${S.tab === 'compartir' ? 'activo' : ''}">Mi página</button>
+        <button data-tab="ajustes" class="${S.tab === 'ajustes' ? 'activo' : ''}">Mis datos</button>
       </div>
       <div id="contenido"></div>
     </div>`;
@@ -249,9 +249,9 @@ function filaCliente(f, tipo) {
       ${pildora}
     </div>
     <div class="barra-acciones">
-      ${f.telefono ? `<a class="boton chico wsp" style="background:#E7F6EC;border:2px solid #CFEBD8;color:#1F7A44" href="${wa(f.telefono, mensajeRecordatorio(f))}" target="_blank" rel="noopener" data-escrito="${esc(f.id)}">${icono('whatsapp', 18)} Escribir</a>` : '<span style="font-size:14px;color:var(--suave)">Sin teléfono</span>'}
+      ${f.telefono ? `<a class="boton chico wsp" style="background:#E7F6EC;border:2px solid #CFEBD8;color:#1F7A44" href="${wa(f.telefono, mensajeRecordatorio(f))}" target="_blank" rel="noopener" data-escrito="${esc(f.id)}">${icono('whatsapp', 18)} Escribirle</a>` : '<span style="font-size:14px;color:var(--suave)">Sin teléfono</span>'}
       ${f.telefono ? `<button data-marcar="${esc(f.id)}" class="${escritoHoy ? 'hecho' : ''}">${escritoHoy ? icono('check', 16) + ' Escrita hoy' : 'Ya le escribí'}</button>` : ''}
-      <button data-agendar="${esc(f.id)}">Agendar</button>
+      <button data-agendar="${esc(f.id)}">Dar cita</button>
     </div>
   </div>`;
 }
@@ -267,7 +267,8 @@ function vistaSeguimiento() {
     .filter((x) => x.fecha === manana && x.estado !== 'cancelada')
     .sort((a, b) => (a.hora < b.hora ? -1 : 1));
   contenido.innerHTML = `
-    <div class="titulo-pantalla"><h1>Seguimiento</h1></div>
+    <div class="titulo-pantalla"><h1>Hoy</h1></div>
+    <p class="bajada">Lo que toca hoy, de un vistazo.</p>
 
     <div class="ingresos">
       <div class="bloque">
@@ -286,7 +287,7 @@ function vistaSeguimiento() {
       <div class="tarjeta">
         ${citasManana.map((c) => `<div class="recordatorio">
           <div class="datos"><b>${esc(c.hora)} · ${esc(c.nombre)}</b><small>${esc(c.servicio)}</small></div>
-          ${c.telefono ? `<a class="boton chico wsp-mini" href="${wa(c.telefono, mensajeCita(c))}" target="_blank" rel="noopener">${icono('whatsapp', 17)} Recordar</a>` : '<span style="font-size:13px;color:var(--suave)">Sin teléfono</span>'}
+          ${c.telefono ? `<a class="boton chico wsp-mini" href="${wa(c.telefono, mensajeCita(c))}" target="_blank" rel="noopener">${icono('whatsapp', 17)} Recordarle</a>` : '<span style="font-size:13px;color:var(--suave)">Sin teléfono</span>'}
         </div>`).join('')}
       </div>` : ''}
 
@@ -403,7 +404,7 @@ function vistaClientas() {
     .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
 
   contenido.innerHTML = `
-    <div class="titulo-pantalla"><h1>Clientas<span class="contador" style="background:#F0EEEE;color:#8B7672">${S.fichas.length}</span></h1>
+    <div class="titulo-pantalla"><h1>Mis clientas<span class="contador" style="background:#F0EEEE;color:#8B7672">${S.fichas.length}</span></h1>
       <button class="boton chico" id="nueva-clienta">${icono('mas', 18)} Clienta</button></div>
     <div class="buscador"><input id="buscar" placeholder="Buscar por nombre o teléfono" value="${esc(S.busqueda)}"></div>
     <div class="tarjeta">
@@ -451,7 +452,7 @@ function hojaClienteDetalle(id) {
     </div>
     <div class="barra-acciones" style="margin-bottom:14px">
       ${f.telefono ? `<a class="boton chico" style="background:#E7F6EC;border:2px solid #CFEBD8;color:#1F7A44;box-shadow:none" href="${wa(f.telefono, mensajeRecordatorio(f))}" target="_blank" rel="noopener">${icono('whatsapp', 18)} WhatsApp</a>` : ''}
-      <button class="boton chico secundario" id="agendar-cliente">${icono('calendario', 18)} Agendar cita</button>
+      <button class="boton chico secundario" id="agendar-cliente">${icono('calendario', 18)} Dar cita</button>
       <button class="boton chico secundario" id="editar-cliente">${icono('lapiz', 18)} Editar</button>
       <button class="boton chico secundario" id="borrar-cliente" style="color:var(--alerta)">${icono('basura', 18)} Borrar</button>
     </div>
@@ -573,7 +574,7 @@ function vistaTrabajos() {
   const contenido = document.getElementById('contenido');
   const fotos = (S.estado.trabajos || []).slice().reverse();
   contenido.innerHTML = `
-    <div class="titulo-pantalla"><h1>Trabajos</h1></div>
+    <div class="titulo-pantalla"><h1>Mis fotos</h1></div>
     <p style="color:var(--suave);font-size:15px;margin-top:-8px">Estas fotos las ve la clienta en su página. Suba las de sus mejores uñas.</p>
     <label class="boton" style="margin-bottom:16px">${icono('camara', 20)} Subir fotos
       <input id="archivos" type="file" accept="image/*" multiple hidden>
@@ -636,7 +637,8 @@ function vistaCompartir() {
   const contenido = document.getElementById('contenido');
   const texto = 'Mira mi página de citas: ' + url;
   contenido.innerHTML = `
-    <div class="titulo-pantalla"><h1>Compartir</h1></div>
+    <div class="titulo-pantalla"><h1>Mi página</h1></div>
+    <p class="bajada">Mándela por WhatsApp o pegue el QR en el local.</p>
     <div class="tarjeta">
       <div class="enlace-caja"><span>${esc(url)}</span><button class="boton chico secundario" id="copiar">Copiar</button></div>
       <a class="boton verde" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">${icono('whatsapp')} Enviar por WhatsApp</a>
@@ -670,7 +672,8 @@ function vistaAjustes() {
   const contenido = document.getElementById('contenido');
   const nombresDias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   contenido.innerHTML = `
-    <div class="titulo-pantalla"><h1>Ajustes</h1></div>
+    <div class="titulo-pantalla"><h1>Mis datos</h1></div>
+    <p class="bajada">Aquí cambia el nombre, el WhatsApp, el horario y la clave.</p>
     <div id="aviso-ajustes"></div>
     <div class="tarjeta">
       <div class="campo"><label for="a-salon">Nombre del salón</label><input id="a-salon" value="${esc(s.salon)}"></div>

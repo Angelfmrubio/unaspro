@@ -498,3 +498,52 @@ body{font-size:18px}
 .qr-caja svg{width:100%;height:auto;display:block}
 
 .pie-demo{display:inline-block;margin-top:16px;font-size:13px;color:#B7A9A7;text-decoration:underline}
+
+/* ================= panel para la mamá de Eli: más grande y más claro ================= */
+body.panel{font-size:19px}
+body.panel .contenedor{max-width:760px;padding:0 20px}
+body.panel h1{font-size:34px}
+body.panel h2{font-size:24px}
+body.panel h3{font-size:21px}
+body.panel .bajada{color:var(--suave);font-size:16px;margin:-4px 0 16px}
+body.panel .marca .nombre{font-size:21px}
+body.panel .marca .nombre small{font-size:12.5px}
+body.panel .enlace-suave{font-size:17px;padding:8px 4px}
+body.panel .cinta{gap:10px;margin-bottom:16px}
+body.panel .cinta button{min-height:52px;padding:0 20px;font-size:17px;border-width:2px}
+body.panel .boton{min-height:62px;font-size:19px;border-radius:18px}
+body.panel .boton.chico{min-height:52px;font-size:17px;padding:0 18px}
+body.panel .barra-acciones{gap:10px}
+body.panel .barra-acciones button{min-height:52px;font-size:17px;padding:0 18px}
+body.panel .tarjeta{padding:22px}
+body.panel .dato{font-size:17px;padding:12px 0}
+body.panel .campo label{font-size:16px;font-weight:700}
+body.panel .campo input,body.panel .campo select,body.panel .campo textarea{font-size:18px;min-height:54px;padding:12px 14px}
+body.panel .ayuda{font-size:15px;line-height:1.5}
+body.panel .pildora{font-size:14px;padding:6px 12px}
+body.panel .cita{font-size:17px}
+body.panel .cita .hora{font-size:19px}
+body.panel .cita .acciones-cita button{min-height:48px;font-size:16px}
+body.panel .etiqueta-estado{font-size:14px}
+body.panel .cliente{font-size:17px;padding:14px 4px}
+body.panel .cliente .datos b{font-size:19px}
+body.panel .cliente .datos small{font-size:15px}
+body.panel .lista-vacia{font-size:17px;padding:24px 8px}
+body.panel .ingresos .cifra{font-size:44px}
+body.panel .ingresos .rotulo{font-size:14px}
+body.panel .ingresos .pie{font-size:15px}
+body.panel .recordatorio .datos b{font-size:19px}
+body.panel .recordatorio .datos small{font-size:15.5px}
+body.panel .wsp-mini{min-height:52px;font-size:16px;padding:0 18px}
+body.panel .seccion h2{font-size:25px}
+body.panel .entrada .caja{padding:32px 24px;max-width:430px}
+body.panel .entrada h1{font-size:30px}
+body.panel .entrada p{font-size:18px}
+body.panel .fila-check label{font-size:17px;padding:12px 16px}
+body.panel .fila-check input{width:24px;height:24px}
+body.panel .aviso{font-size:16px;padding:14px 16px}
+body.panel .hoja .panel h2{font-size:26px}
+
+@media (min-width:640px){
+  body.panel .cinta{flex-wrap:wrap;overflow:visible}
+}
