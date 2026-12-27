@@ -18,8 +18,8 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prom
 window.addEventListener('appinstalled', () => { localStorage.setItem(CLAVE_INSTALAR, 'no'); document.querySelectorAll('.instalar').forEach((n) => n.remove()); });
 
 const EJEMPLOS = [1, 2, 3, 4, 5, 6].map((n) => ({ url: '/assets/ejemplos/ejemplo-' + n + '.jpg', ejemplo: true }));
-const estado = { salon: null, servicios: [], trabajos: [], dias: [], listo: false };
-const sel = { servicioId: null, fecha: null, hora: null };
+const estado = { salon: null, servicios: [], trabajos: [], disenos: [], dias: [], listo: false };
+const sel = { servicioId: null, fecha: null, hora: null, disenoId: null };
 const vista = document.getElementById('vista');
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -84,7 +84,7 @@ function ruta() {
 async function cargar() {
   if (DEMO) {
     const d = datosDemo();
-    Object.assign(estado, { salon: d.salon, servicios: d.servicios, trabajos: d.trabajos, dias: diasDemo(), listo: true });
+    Object.assign(estado, { salon: d.salon, servicios: d.servicios, trabajos: d.trabajos, disenos: d.disenos || [], dias: diasDemo(), listo: true });
     document.getElementById('marca-nombre').innerHTML = esc(d.salon.nombre) + '<small>Demostración</small>';
     document.title = 'Demostración — ' + d.salon.nombre;
     pintar();
@@ -202,6 +202,43 @@ function fotosVisibles() {
   return estado.trabajos && estado.trabajos.length ? estado.trabajos : EJEMPLOS;
 }
 
+/* ---------------- diseños (catálogo) ---------------- */
+function disenosVisibles() {
+  return (estado.disenos || []).filter((d) => d.activo !== false && d.foto);
+}
+function disenoElegido() {
+  if (!sel.disenoId) return null;
+  return (estado.disenos || []).find((d) => d.id === sel.disenoId) || null;
+}
+function nombreDiseno(d) {
+  const n = String((d && d.nombre) || '').trim();
+  return n || 'Diseño';
+}
+function precioDiseno(d) {
+  const v = d && d.precio;
+  if (v === null || v === undefined || v === '') return 'Precio a confirmar';
+  return precio(v);
+}
+function tarjetaDiseno(d) {
+  return `<article class="tarjeta-diseno revela">
+    <div class="foto-diseno"><img loading="lazy" src="${esc(d.foto)}" alt="${esc(nombreDiseno(d))}"></div>
+    <div class="cuerpo-diseno">
+      <h3>${esc(nombreDiseno(d))}</h3>
+      <div class="precio-grande">${precioDiseno(d)}</div>
+      ${d.duracion ? `<span class="dur">${icono('reloj', 13)} ${esc(d.duracion)} min</span>` : ''}
+      <button class="boton" data-diseno="${esc(d.id)}">${icono('corazon', 18)} Quiero este</button>
+    </div>
+  </article>`;
+}
+function engancharDisenos() {
+  document.querySelectorAll('[data-diseno]').forEach((b) => {
+    b.addEventListener('click', () => {
+      sel.disenoId = b.dataset.diseno;
+      location.hash = '#/cita';
+    });
+  });
+}
+
 function pintar() {
   const r = ruta();
   document.querySelectorAll('#barra a').forEach((a) => {
@@ -209,6 +246,7 @@ function pintar() {
   });
   if (r === 'servicios') return vistaServicios();
   if (r === 'trabajos') return vistaTrabajos();
+  if (r === 'catalogo') return vistaCatalogo();
   if (r === 'cita') return vistaCita();
   return vistaInicio();
 }
@@ -253,6 +291,7 @@ function revelar() {
 function vistaInicio() {
   const s = estado.salon;
   const todas = fotosVisibles();
+  const disenos = disenosVisibles();
   const foto = { url: '/assets/portada.jpg', titulo: 'Nuestro salón' };
   const servicios = estado.servicios.slice(0, 4).map((x) => tarjetaServicio(x, false)).join('');
   const fotos = todas.slice(0, 4);
@@ -277,6 +316,9 @@ function vistaInicio() {
     <div class="seccion"><h2>Servicios</h2><a href="#/servicios">Ver todos</a></div>
     <div class="rejilla-servicios">${servicios || '<div class="lista-vacia">Sin servicios todavía.</div>'}</div>
 
+    ${disenos.length ? `<div class="seccion"><h2>Diseños</h2><a href="#/catalogo">Ver catálogo</a></div>
+    <div class="rejilla-disenos">${disenos.slice(0, 2).map(tarjetaDiseno).join('')}</div>` : ''}
+
     <div class="seccion"><h2>Trabajos</h2><a href="#/trabajos">Ver galería</a></div>
     ${galeria}
 
@@ -292,8 +334,22 @@ function vistaInicio() {
       <div class="firma">${icono('rayo', 15)} una app de AngelStudi07</div>
     </footer>`;
   engancharGaleria();
+  engancharDisenos();
   engancharBotonesServicio();
   engancharInstalar();
+  revelar();
+}
+
+function vistaCatalogo() {
+  const disenos = disenosVisibles();
+  vista.innerHTML = `
+    <div class="titulo-pantalla revela"><h1>Diseños</h1></div>
+    <p class="bajada-cliente revela">Elija el que más le guste y pida su cita con él.</p>
+    ${disenos.length
+      ? `<div class="rejilla-disenos">${disenos.map(tarjetaDiseno).join('')}</div>`
+      : `<div class="galeria-vacia revela">${icono('corazon', 30)}<span>Diseños pronto</span></div>`}
+    <a class="boton" href="#/cita" style="margin-top:18px">${icono('calendario')} Pedir mi cita</a>`;
+  engancharDisenos();
   revelar();
 }
 
@@ -344,6 +400,7 @@ function vistaCita() {
   vista.innerHTML = `
     <div class="titulo-pantalla" style="margin-top:14px"><h1>Pedir mi cita</h1></div>
     <div id="aviso-cita"></div>
+    ${bloqueDisenoElegido()}
 
     <section class="paso">
       <h2><span class="numero">1</span>¿Qué te haces?</h2>
@@ -382,6 +439,22 @@ function vistaCita() {
   pintarDias();
   if (sel.fecha) cargarHoras(sel.fecha);
   document.getElementById('btn-confirmar').addEventListener('click', confirmar);
+  const quitar = document.getElementById('quitar-diseno');
+  if (quitar) quitar.addEventListener('click', () => { sel.disenoId = null; vistaCita(); });
+}
+
+function bloqueDisenoElegido() {
+  const d = disenoElegido();
+  if (!d) return '';
+  return `<div class="diseno-elegido">
+    <img src="${esc(d.foto)}" alt="${esc(nombreDiseno(d))}">
+    <div class="datos-diseno">
+      <small>Diseño elegido</small>
+      <b>${esc(nombreDiseno(d))}</b>
+      <span>${precioDiseno(d)}</span>
+    </div>
+    <button class="boton chico secundario" id="quitar-diseno">Quitar</button>
+  </div>`;
 }
 
 function pintarServicios() {
@@ -452,17 +525,20 @@ async function cargarHoras(fecha) {
 }
 
 async function pintarConfirmacion(c, demo) {
-  const texto = `Hola, soy ${c.nombre}. Acabo de pedir cita para ${c.servicio} el ${fechaLarga(c.fecha)} a las ${c.hora}. ¿Me la confirma, por favor?`;
+  const nombreElegido = c.diseno || (c.disenoId ? 'Diseño' : '');
+  const texto = `Hola, soy ${c.nombre}. Acabo de pedir cita para ${c.servicio} el ${fechaLarga(c.fecha)} a las ${c.hora}.` +
+    (nombreElegido ? ` Elegí el diseño ${nombreElegido}.` : '') +
+    ' ¿Me la confirma, por favor?';
   vista.innerHTML = `
     <div class="tarjeta confirmacion">
       <div class="sello">${icono('check', 34)}</div>
       <h1>Quedó pedida</h1>
       <p style="color:var(--suave)">${esc(c.nombre)}, tu cita quedó anotada. Te confirmo por WhatsApp.</p>
       <div class="resumen">
-        <div><span>Servicio</span><strong>${esc(c.servicio)}</strong></div>
+        <div><span>Servicio</span><strong>${esc(c.servicio)} · ${precio(c.precio)}</strong></div>
+        ${nombreElegido ? `<div><span>Diseño</span><strong>${esc(nombreElegido)}${c.disenoPrecio != null ? ' · ' + precio(c.disenoPrecio) : ''}</strong></div>` : ''}
         <div><span>Día</span><strong>${fechaLarga(c.fecha)}</strong></div>
         <div><span>Hora</span><strong>${esc(c.hora)}</strong></div>
-        <div><span>Precio</span><strong>${precio(c.precio)}</strong></div>
       </div>
       ${demo ? '<div class="aviso info">Esto es una demostración: no se guardó ninguna cita.</div>' : ''}
       ${estado.salon.whatsapp && !demo ? `<a class="boton verde" href="${wa(estado.salon.whatsapp, texto)}" target="_blank" rel="noopener">${icono('whatsapp')} Confirmar por WhatsApp</a>` : ''}
@@ -489,14 +565,17 @@ async function confirmar() {
   btn.textContent = 'Guardando…';
   if (DEMO) {
     const s = estado.servicios.find((x) => x.id === sel.servicioId) || { nombre: '', precio: 0 };
-    pintarConfirmacion({ nombre, servicio: s.nombre, precio: s.precio, fecha: sel.fecha, hora: sel.hora }, true);
+    const dd = disenoElegido();
+    pintarConfirmacion({ nombre, servicio: s.nombre, precio: s.precio, fecha: sel.fecha, hora: sel.hora,
+      diseno: dd ? String(dd.nombre || '').trim() : '', disenoId: dd ? dd.id : '',
+      disenoPrecio: dd && dd.precio != null && dd.precio !== '' ? Number(dd.precio) : null }, true);
     return;
   }
   try {
     const r = await fetch('/api/cita', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre, telefono, nota, servicioId: sel.servicioId, fecha: sel.fecha, hora: sel.hora }),
+      body: JSON.stringify({ nombre, telefono, nota, servicioId: sel.servicioId, fecha: sel.fecha, hora: sel.hora, disenoId: sel.disenoId || '' }),
     });
     const d = await r.json();
     if (!r.ok || d.error) throw new Error(d.error || 'No pude guardar tu cita.');

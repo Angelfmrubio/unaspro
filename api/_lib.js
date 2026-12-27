@@ -34,6 +34,7 @@ export function estadoInicial() {
       { id: 'srv-6', nombre: 'Diseño y arte', descripcion: 'Decoración a mano, piedras o líneas.', precio: 5, duracion: 30, activo: true },
     ],
     trabajos: [],
+    disenos: [],
     clientas: [],
     citas: [],
     recordatorios: [],

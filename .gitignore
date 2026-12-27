@@ -3,3 +3,6 @@ node_modules
 *.log
 node_modules/
 shot2.mjs
+shots3.mjs
+shots4.mjs
+test-demo.mjs

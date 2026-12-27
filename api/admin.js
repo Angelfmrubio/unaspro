@@ -213,6 +213,47 @@ export default async function handler(req, res) {
         estado.trabajos = nuevas;
         break;
       }
+      case 'guardarDiseno': {
+        const d = b.diseno || {};
+        let foto = String(d.foto || '');
+        if (/^data:image\//.test(foto)) foto = await subirImagen(foto);
+        const datos = {
+          nombre: String(d.nombre || '').trim().slice(0, 60),
+          precio: d.precio === '' || d.precio == null ? null : Number(d.precio) || 0,
+          duracion: d.duracion === '' || d.duracion == null ? null : Number(d.duracion) || null,
+          foto,
+          activo: d.activo !== false,
+        };
+        if (d.id) {
+          const i = (estado.disenos || []).findIndex((x) => x.id === d.id);
+          if (i < 0) return json(res, 400, { error: 'No encontré ese diseño.' });
+          estado.disenos[i] = { ...estado.disenos[i], ...datos };
+        } else {
+          if (!foto) return json(res, 400, { error: 'El diseño necesita una foto.' });
+          estado.disenos = [
+            ...(estado.disenos || []),
+            { id: id('dsn'), ...datos, creado: new Date().toISOString() },
+          ];
+        }
+        break;
+      }
+      case 'borrarDiseno': {
+        estado.disenos = (estado.disenos || []).filter((x) => x.id !== b.id);
+        break;
+      }
+      case 'sembrarDisenos': {
+        if ((estado.disenos || []).length) return json(res, 400, { error: 'Ya hay diseños.' });
+        estado.disenos = (estado.trabajos || []).map((t) => ({
+          id: id('dsn'),
+          foto: t.url,
+          nombre: '',
+          precio: null,
+          duracion: null,
+          activo: true,
+          creado: new Date().toISOString(),
+        }));
+        break;
+      }
       case 'subirAudio': {
         const m = /^data:audio\/(mpeg|mp3|wav|ogg|webm|mp4);base64,(.+)$/.exec(String(b.audio || ''));
         if (!m) return json(res, 400, { error: 'El audio no llegó en un formato válido (use MP3).' });

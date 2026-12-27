@@ -116,7 +116,8 @@ function mensajeCita(c) {
     .replace(/\{nombre\}/g, primerNombre(c.nombre))
     .replace(/\{servicio\}/g, c.servicio || '')
     .replace(/\{hora\}/g, c.hora || '')
-    .replace(/\{salon\}/g, s.salon);
+    .replace(/\{salon\}/g, s.salon) +
+    (c.diseno ? ' Diseño: ' + c.diseno + '.' : '');
 }
 
 async function api(accion, datos) {
@@ -185,6 +186,7 @@ function pintarPanel() {
         <button data-tab="agenda" class="${S.tab === 'agenda' ? 'activo' : ''}">Agenda</button>
         <button data-tab="clientas" class="${S.tab === 'clientas' ? 'activo' : ''}">Mis clientas</button>
         <button data-tab="trabajos" class="${S.tab === 'trabajos' ? 'activo' : ''}">Mis fotos</button>
+        <button data-tab="disenos" class="${S.tab === 'disenos' ? 'activo' : ''}">Mis diseños</button>
         <button data-tab="compartir" class="${S.tab === 'compartir' ? 'activo' : ''}">Mi página</button>
         <button data-tab="ajustes" class="${S.tab === 'ajustes' ? 'activo' : ''}">Mis datos</button>
       </div>
@@ -206,6 +208,7 @@ function pintarPanel() {
   else if (S.tab === 'agenda') vistaAgenda();
   else if (S.tab === 'clientas') vistaClientas();
   else if (S.tab === 'trabajos') vistaTrabajos();
+  else if (S.tab === 'disenos') vistaDisenos();
   else if (S.tab === 'compartir') vistaCompartir();
   else vistaAjustes();
 }
@@ -287,7 +290,7 @@ function vistaSeguimiento() {
     ${citasManana.length ? `<div class="seccion"><h2>Mañana</h2></div>
       <div class="tarjeta">
         ${citasManana.map((c) => `<div class="recordatorio">
-          <div class="datos"><b>${esc(c.hora)} · ${esc(c.nombre)}</b><small>${esc(c.servicio)}</small></div>
+          <div class="datos"><b>${esc(c.hora)} · ${esc(c.nombre)}</b><small>${esc(c.servicio)}${c.diseno ? ' · ' + esc(c.diseno) : ''}</small></div>
           ${c.telefono ? `<a class="boton chico wsp-mini" href="${wa(c.telefono, mensajeCita(c))}" target="_blank" rel="noopener">${icono('whatsapp', 17)} Recordarle</a>` : '<span style="font-size:14px;color:var(--suave)">Sin teléfono</span>'}
         </div>`).join('')}
       </div>` : ''}
@@ -356,12 +359,12 @@ function vistaAgenda() {
 function filaCita(c) {
   const etiquetas = { pendiente: 'Por confirmar', confirmada: 'Confirmada', atendida: 'Atendida', 'no-vino': 'No vino', cancelada: 'Cancelada' };
   const clase = { pendiente: 'e-pendiente', confirmada: 'e-confirmada', atendida: 'e-atendida', 'no-vino': 'e-novino', cancelada: 'e-cancelada' };
-  const mensaje = `Hola ${primerNombre(c.nombre)}, le escribo de ${S.estado.settings.salon} por su cita de ${c.servicio} el ${fechaLarga(c.fecha)} a las ${c.hora}.`;
+  const mensaje = `Hola ${primerNombre(c.nombre)}, le escribo de ${S.estado.settings.salon} por su cita de ${c.servicio}${c.diseno ? ' (diseño ' + c.diseno + ')' : ''} el ${fechaLarga(c.fecha)} a las ${c.hora}.`;
   return `<div class="cita">
     <div class="hora">${esc(c.hora)}</div>
     <div class="datos">
       <b>${esc(c.nombre)}</b>
-      <small>${esc(c.servicio)} · ${precio(c.precio)}</small>
+      <small>${esc(c.servicio)}${c.diseno ? ' · ' + esc(c.diseno) : ''} · ${precio(c.precio)}</small>
       ${c.telefono ? `<small>${esc(c.telefono)}</small>` : ''}
       ${c.nota ? `<small>📝 ${esc(c.nota)}</small>` : ''}
       <span class="etiqueta-estado ${clase[c.estado] || 'e-pendiente'}">${etiquetas[c.estado] || c.estado}</span>
@@ -632,6 +635,132 @@ function comprimir(archivo) {
   });
 }
 
+/* ---------------- mis diseños ---------------- */
+function vistaDisenos() {
+  const contenido = document.getElementById('contenido');
+  const disenos = S.estado.disenos || [];
+  contenido.innerHTML = `
+    <div class="titulo-pantalla"><h1>Mis diseños</h1><button class="boton chico" id="nuevo-diseno">${icono('mas', 18)} Diseño</button></div>
+    <p class="bajada">Cada diseño lleva su foto, su nombre y su precio. La clienta los ve en «Diseños» y pide cita con el que le guste.</p>
+    <div id="aviso-disenos"></div>
+    ${disenos.some((d) => !String(d.nombre || '').trim() || d.precio == null || d.precio === '')
+      ? '<div class="aviso info">Los diseños sin nombre o sin precio se ven en la app como «Diseño» y «Precio a confirmar». Póngales nombre y precio cuando pueda.</div>'
+      : ''}
+    ${disenos.length
+      ? `<div class="lista-disenos">${disenos.map(fichaDiseno).join('')}</div>`
+      : `<div class="aviso info">Todavía no hay diseños. Toque «+ Diseño» para hacer el primero.</div>`}`;
+
+  document.getElementById('nuevo-diseno').addEventListener('click', () => hojaDiseno(null));
+  contenido.querySelectorAll('[data-editar-diseno]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const d = (S.estado.disenos || []).find((x) => x.id === b.dataset.editarDiseno);
+      if (d) hojaDiseno(d);
+    });
+  });
+  contenido.querySelectorAll('[data-ocultar-diseno]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const d = (S.estado.disenos || []).find((x) => x.id === b.dataset.ocultarDiseno);
+      if (!d) return;
+      try {
+        await api('guardarDiseno', { diseno: { ...d, activo: d.activo === false } });
+        vistaDisenos();
+      } catch (e) { alert(e.message); }
+    });
+  });
+}
+
+function fichaDiseno(d) {
+  const nombre = String(d.nombre || '').trim();
+  const p = d.precio == null || d.precio === '' ? 'Sin precio' : precio(d.precio);
+  return `<div class="diseno-admin ${d.activo === false ? 'oculto' : ''}">
+    <img src="${esc(d.foto)}" alt="${esc(nombre || 'Diseño')}">
+    <div class="cuerpo">
+      <b>${esc(nombre || 'Sin nombre')}</b>
+      <small>${esc(p)}${d.duracion ? ' · ' + esc(d.duracion) + ' min' : ''}</small>
+      <div class="acciones">
+        <button class="boton chico secundario" data-editar-diseno="${esc(d.id)}">${icono('lapiz', 16)} Editar</button>
+        <button class="boton chico secundario" data-ocultar-diseno="${esc(d.id)}">${d.activo === false ? 'Mostrar' : 'Ocultar'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function hojaDiseno(d) {
+  const esNuevo = !d;
+  const dis = d || { nombre: '', precio: null, duracion: null, foto: '', activo: true };
+  let foto = dis.foto || '';
+  abrirHoja(`
+    <h2>${esNuevo ? 'Nuevo diseño' : 'Editar diseño'}</h2>
+    <div id="aviso-diseno"></div>
+    <div class="campo">
+      <label>Foto del diseño</label>
+      <div class="caja-foto-diseno">
+        <img id="vista-foto" src="${esc(foto)}" alt="" ${foto ? '' : 'hidden'}>
+        <label class="boton secundario">${icono('camara', 20)} ${foto ? 'Cambiar foto' : 'Poner foto'}
+          <input id="archivo-diseno" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+    </div>
+    <div class="campo"><label for="d-nombre">Nombre del diseño</label>
+      <input id="d-nombre" value="${esc(dis.nombre || '')}" placeholder="Ej: Francesa con pedrería"></div>
+    <div class="campo"><label for="d-precio">Precio</label>
+      <input id="d-precio" inputmode="decimal" value="${dis.precio == null ? '' : esc(dis.precio)}" placeholder="Ej: 10">
+      <div class="ayuda">Si lo deja vacío, la clienta ve «Precio a confirmar».</div></div>
+    <div class="campo"><label for="d-duracion">Duración en minutos</label>
+      <input id="d-duracion" inputmode="numeric" value="${dis.duracion == null ? '' : esc(dis.duracion)}" placeholder="Ej: 90"></div>
+    <button class="boton" id="guardar-diseno">Guardar</button>
+    ${esNuevo ? '' : '<button class="boton secundario" id="borrar-diseno">Borrar este diseño</button>'}
+    <button class="boton secundario" id="cerrar-hoja">Cerrar</button>`);
+
+  document.getElementById('cerrar-hoja').addEventListener('click', cerrarHoja);
+  document.getElementById('archivo-diseno').addEventListener('change', async (e) => {
+    const a = (e.target.files || [])[0];
+    if (!a) return;
+    try {
+      foto = await comprimir(a);
+      const img = document.getElementById('vista-foto');
+      img.src = foto;
+      img.hidden = false;
+    } catch (err) {
+      document.getElementById('aviso-diseno').innerHTML = '<div class="aviso error">' + esc(err.message) + '</div>';
+    }
+  });
+  document.getElementById('guardar-diseno').addEventListener('click', async () => {
+    const aviso = document.getElementById('aviso-diseno');
+    aviso.innerHTML = '';
+    const nombre = document.getElementById('d-nombre').value.trim();
+    const precioTxt = document.getElementById('d-precio').value.trim().replace(',', '.');
+    const durTxt = document.getElementById('d-duracion').value.trim();
+    if (!foto) return (aviso.innerHTML = '<div class="aviso error">Ponga una foto del diseño.</div>');
+    const boton = document.getElementById('guardar-diseno');
+    boton.disabled = true;
+    boton.textContent = 'Guardando…';
+    try {
+      await api('guardarDiseno', {
+        diseno: {
+          id: esNuevo ? '' : dis.id,
+          nombre,
+          precio: precioTxt === '' ? null : Number(precioTxt),
+          duracion: durTxt === '' ? null : Number(durTxt),
+          foto,
+          activo: dis.activo !== false,
+        },
+      });
+      cerrarHoja();
+      vistaDisenos();
+    } catch (err) {
+      boton.disabled = false;
+      boton.textContent = 'Guardar';
+      aviso.innerHTML = '<div class="aviso error">' + esc(err.message) + '</div>';
+    }
+  });
+  const borrar = document.getElementById('borrar-diseno');
+  if (borrar) borrar.addEventListener('click', async () => {
+    if (!confirm('¿Borrar este diseño?')) return;
+    try { await api('borrarDiseno', { id: dis.id }); cerrarHoja(); vistaDisenos(); } catch (e) { alert(e.message); }
+  });
+}
+
 /* ---------------- compartir ---------------- */
 function vistaCompartir() {
   const url = location.origin + '/';
@@ -819,6 +948,7 @@ hoja.addEventListener('click', (e) => { if (e.target === hoja) cerrarHoja(); });
       settings: { ...d.salon, salon: d.salon.nombre, clave: '' },
       servicios: d.servicios,
       trabajos: d.trabajos,
+      disenos: d.disenos || [],
       clientas: d.clientas,
       citas: d.citas,
       fotos: d.fotos || [],

@@ -158,8 +158,8 @@ button{font-family:inherit;font-size:17px;cursor:pointer}
   position:fixed;left:0;right:0;bottom:0;z-index:40;
   background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
   border-top:1px solid var(--borde);
-  display:grid;grid-template-columns:repeat(4,1fr);
-  padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:repeat(5,1fr);
+  padding:8px 2px calc(8px + env(safe-area-inset-bottom));
 }
 .barra a{
   display:flex;flex-direction:column;align-items:center;gap:3px;
@@ -678,3 +678,49 @@ body.panel .wsp-mini,body.panel .recordatorio .wsp-mini{background-image:none;ba
 .rayo-mini{color:var(--fucsia);font-size:14px;line-height:1}
 .firma{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;font-size:14px;color:#B7A9A7;letter-spacing:.3px}
 .firma-panel{display:flex;align-items:center;justify-content:center;gap:6px;margin:22px 0 30px;font-size:14px;color:#B7A9A7;letter-spacing:.3px}
+
+/* ================= catálogo de diseños ================= */
+.bajada-cliente{color:var(--suave);font-size:17px;margin:-6px 0 16px}
+.rejilla-disenos{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tarjeta-diseno{
+  margin:0;background:#fff;border:1.5px solid var(--borde);border-radius:20px;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 4px 14px rgba(56,41,43,.06);
+}
+.foto-diseno{aspect-ratio:4/5;background:#F3E8E4;overflow:hidden}
+.foto-diseno img{width:100%;height:100%;object-fit:cover;display:block}
+.cuerpo-diseno{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.cuerpo-diseno h3{font-size:17px;margin:0;line-height:1.25}
+.cuerpo-diseno .precio-grande{font-size:20px}
+.cuerpo-diseno .dur{font-size:14px;color:var(--suave)}
+.cuerpo-diseno .boton{min-height:48px;font-size:17px;padding:0 8px;margin-top:auto;box-shadow:none;border-radius:14px}
+.diseno-elegido{
+  display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:16px;
+  border:1.5px solid #F0D3E2;background:var(--rosa-claro);border-radius:18px;
+}
+.diseno-elegido img{width:62px;height:78px;object-fit:cover;border-radius:12px;flex:none;display:block}
+.diseno-elegido .datos-diseno{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.diseno-elegido .datos-diseno small{font-size:14px;color:var(--suave);text-transform:uppercase;letter-spacing:.5px}
+.diseno-elegido .datos-diseno b{font-size:17px;line-height:1.2}
+.diseno-elegido .datos-diseno span{font-size:14px;color:var(--rosa-fuerte);font-weight:600}
+.diseno-elegido .boton{min-height:44px;padding:0 14px;font-size:14px;flex:none}
+
+/* panel: mis diseños */
+.lista-disenos{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.diseno-admin{border:1.5px solid var(--borde);border-radius:18px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.diseno-admin.oculto{opacity:.55}
+.diseno-admin > img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.diseno-admin .cuerpo{display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px;flex:1}
+.diseno-admin .cuerpo b{font-size:17px;line-height:1.2}
+.diseno-admin .cuerpo small{font-size:14px;color:var(--suave)}
+.diseno-admin .acciones{display:flex;gap:6px;margin-top:auto}
+.diseno-admin .acciones .boton{flex:1;min-height:46px;font-size:14px;padding:0 6px;gap:4px}
+body.panel .lista-disenos{grid-template-columns:1fr}
+body.panel .diseno-admin{flex-direction:row;align-items:stretch}
+body.panel .diseno-admin > img{width:118px;height:auto;aspect-ratio:4/5;flex:none}
+body.panel .diseno-admin .cuerpo{padding:12px 14px;justify-content:center}
+body.panel .diseno-admin .cuerpo b{font-size:20px}
+body.panel .diseno-admin .acciones{flex-wrap:wrap;margin-top:8px}
+body.panel .diseno-admin .acciones .boton{min-height:52px;font-size:17px;flex:1 1 46%}
+.caja-foto-diseno{display:flex;align-items:center;gap:12px}
+.caja-foto-diseno img{width:78px;height:98px;object-fit:cover;border-radius:12px;border:1.5px solid var(--borde)}
+.caja-foto-diseno .boton{width:auto;flex:1}

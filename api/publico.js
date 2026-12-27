@@ -23,6 +23,7 @@ export default async function handler(req, res) {
       },
       servicios: (estado.servicios || []).filter((x) => x.activo !== false),
       trabajos: (estado.trabajos || []).slice().reverse(),
+      disenos: (estado.disenos || []).filter((x) => x.activo !== false),
       dias,
     });
   } catch (e) {
