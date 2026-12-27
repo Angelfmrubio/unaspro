@@ -11,7 +11,7 @@ App web para un salón de uñas. Dos caras:
 - Funciones serverless en `api/` (Node).
 - Los datos se guardan en un solo documento JSON cifrado (AES-256-GCM) en Vercel Blob. La clave de cifrado va en la variable de entorno `CLAVE_DATOS`.
 - Las fotos de trabajos se suben a Vercel Blob.
-- El panel se protege con una clave simple (por defecto `1234`, se cambia en Ajustes).
+- El panel se protege con una clave. En una instalación nueva, la primera vez que se entra se crea la clave (mínimo 4 caracteres); después se cambia en Ajustes.
 
 ## Desarrollo local
 

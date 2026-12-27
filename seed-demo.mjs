@@ -10,7 +10,7 @@ async function admin(payload) {
   const r = await fetch(BASE + '/api/admin', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clave: '1234', ...payload }),
+    body: JSON.stringify({ clave: process.env.CLAVE_PANEL || '', ...payload }),
   });
   const d = await r.json();
   if (d.error) throw new Error(d.error);

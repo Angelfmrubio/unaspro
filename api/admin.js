@@ -52,6 +52,15 @@ export default async function handler(req, res) {
     const estado = await leerEstado();
 
     if (accion === 'entrar' || accion === 'estado') {
+      if (!estado.settings.clave) {
+        const nueva = String(b.clave || '').trim();
+        if (accion === 'entrar' && nueva.length >= 4) {
+          estado.settings.clave = nueva;
+          await guardarEstado(estado);
+          return json(res, 200, { ok: true, ...limpio(estado) });
+        }
+        return json(res, 401, { error: 'Cree la clave del panel (mínimo 4 caracteres).' });
+      }
       if (String(b.clave || '') !== String(estado.settings.clave || '')) {
         return json(res, 401, { error: 'Esa clave no es. Prueba otra vez.' });
       }

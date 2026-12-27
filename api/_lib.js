@@ -17,7 +17,7 @@ export function estadoInicial() {
       retoqueDias: 21,
       horario: { dias: [1, 2, 3, 4, 5, 6], inicio: '09:00', fin: '18:00', turno: 60 },
       cerrados: [],
-      clave: '1234',
+      clave: '',
       mensajeRecordatorio:
         'Hola {nombre}, soy {salon}. Ya pasaron {dias} días desde tu última visita y esas uñas piden cariño otra vez. ¿Te agendo esta semana?',
       sonidoBienvenida: true,
