@@ -196,6 +196,23 @@ export default async function handler(req, res) {
         ];
         break;
       }
+      case 'ponerTrabajos': {
+        // Reemplaza la galería completa en una sola escritura (evita pisarse entre subidas).
+        const lista = Array.isArray(b.imagenes) ? b.imagenes.slice(0, 12) : [];
+        if (!lista.length) return json(res, 400, { error: 'No llegaron fotos.' });
+        const nuevas = [];
+        for (const img of lista) {
+          const url = await subirImagen(img);
+          nuevas.push({
+            id: id('trb'),
+            url,
+            titulo: String(b.titulo || '').slice(0, 80),
+            creado: new Date().toISOString(),
+          });
+        }
+        estado.trabajos = nuevas;
+        break;
+      }
       case 'subirAudio': {
         const m = /^data:audio\/(mpeg|mp3|wav|ogg|webm|mp4);base64,(.+)$/.exec(String(b.audio || ''));
         if (!m) return json(res, 400, { error: 'El audio no llegó en un formato válido (use MP3).' });
